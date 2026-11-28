@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width">
-    <title>Cierre convexo: incremental y divide y vencerás</title>
-    <meta name="description" content="Applet interactiva de SageMath que calcula el cierre convexo de una nube de puntos con un algoritmo incremental y otro de divide y vencerás, y enseña cada paso.">
-    <meta property="og:title" content="Cierre convexo: incremental y divide y vencerás">
-    <meta property="og:description" content="Applet interactiva de SageMath que calcula el cierre convexo de una nube de puntos con dos algoritmos y enseña cada paso. Geometría Computacional, iMAT, ICAI.">
+    <title>Convex hull: incremental and divide and conquer</title>
+    <meta name="description" content="Interactive SageMath applet that computes the convex hull of a point cloud with an incremental algorithm and a divide-and-conquer one, and shows every step.">
+    <meta property="og:title" content="Convex hull: incremental and divide and conquer">
+    <meta property="og:description" content="Interactive SageMath applet that computes the convex hull of a point cloud with two algorithms and shows every step. Computational Geometry, iMAT, ICAI.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://pilarperezhernandez.github.io/convex-hull-sagemath/">
     <meta property="og:image" content="https://pilarperezhernandez.github.io/convex-hull-sagemath/preview.png">
@@ -31,7 +31,7 @@ if (window.jQuery && window.sagecell) $(function () {
 <script>
 // Idioma y tema: se aplican antes de pintar la página para que no parpadee
 (function () {
-    var idioma = "es", tema = "oscuro";
+    var idioma = "en", tema = "oscuro";
     try {
         idioma = localStorage.getItem("cc-idioma") || idioma;
         tema = localStorage.getItem("cc-tema") ||

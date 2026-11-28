@@ -1,45 +1,49 @@
-# Cierre convexo: incremental y divide y vencerás
+# Convex hull: incremental and divide and conquer
 
-Web interactiva que calcula el cierre convexo de una nube de puntos del plano con dos algoritmos, uno **incremental** y otro de **divide y vencerás**, y enseña cada paso con un reproductor.
+**English** · [Español](README.es.md)
 
-**Web:** https://pilarperezhernandez.github.io/convex-hull-sagemath/
+Interactive web page that computes the convex hull of a point cloud in the plane with two algorithms, an **incremental** one and a **divide-and-conquer** one, and shows every step with a player.
 
-Proyecto final de **Geometría Computacional** (3.º del Grado en Ingeniería Matemática e Inteligencia Artificial, iMAT, Universidad Pontificia Comillas ICAI, curso 2026-2027).
+**Live demo:** https://pilarperezhernandez.github.io/convex-hull-sagemath/
 
-Autoras: **Sofía Sánchez Guillán**, **Jimena Zubizarreta Gómez** y **Pilar Pérez Hernández**.
+Final project for **Computational Geometry** (3rd year of the Degree in Mathematical Engineering and Artificial Intelligence, iMAT, Universidad Pontificia Comillas ICAI, 2026-2027).
 
-## Qué hace
+Authors: **Sofía Sánchez Guillán**, **Jimena Zubizarreta Gómez** and **Pilar Pérez Hernández**.
 
-- Se elige una nube de puntos (aleatoria, sobre un círculo, en una rejilla o dibujada a mano).
-- Al pulsar *Lanzar applet interactiva ahora*, los puntos se envían a [SageMathCell](https://sagecell.sagemath.org), donde se ejecutan los dos algoritmos en SageMath con aritmética exacta.
-- La web recibe el cierre y todos los pasos de cada algoritmo y los dibuja: punto nuevo y tangentes en el incremental, subproblemas y puentes en divide y vencerás.
-- Se pueden comparar los dos algoritmos sobre la misma nube y ver los pasos y el tiempo de cada uno.
-- La web está en español e inglés, con modo claro y oscuro.
+## Features
 
-Los dos algoritmos devuelven los vértices del cierre en sentido antihorario, empezando por el menor punto en orden (x, y), sin puntos repetidos ni puntos alineados en mitad de una arista. Los dos tienen coste O(n log n).
+- Choose a point cloud: random, on a circle, on a grid, or drawn by hand.
+- Press *Launch interactive applet now* and the points are sent to [SageMathCell](https://sagecell.sagemath.org), where both algorithms run in SageMath with exact arithmetic.
+- The page receives the hull and every step of each algorithm and draws them: the new point and its tangents in the incremental algorithm, the subproblems and bridges in divide and conquer.
+- Compare both algorithms on the same cloud and see the steps and running time of each.
+- Available in English and Spanish, with light and dark mode.
 
-## Archivos
+Both algorithms return the hull vertices in counterclockwise order, starting from the smallest point in (x, y) order, with no repeated points and no collinear points in the middle of an edge. Both run in O(n log n) time.
 
-| Archivo | Contenido |
+## Files
+
+| File | Contents |
 |---|---|
-| `index.html` | La web completa, en un único fichero |
-| `codigo/incremental.sage` | Algoritmo incremental |
-| `codigo/divide_y_venceras.sage` | Algoritmo de divide y vencerás |
-| `codigo/cierre_convexo_una_celda.sage` | Los dos algoritmos y una applet con `@interact`, para pegar en una celda de SageMath o Jupyter |
-| `codigo/cierre_convexo_celda_web.sage` | La celda que ejecuta la web en SageMathCell |
-| `codigo/pruebas_cierre_convexo.py` | Batería de pruebas: 15 casos especiales y 300 nubes aleatorias |
+| `index.html` | The whole web page, in a single file |
+| `code/incremental.sage` | Incremental algorithm |
+| `code/divide_and_conquer.sage` | Divide-and-conquer algorithm |
+| `code/convex_hull_one_cell.sage` | Both algorithms and an `@interact` applet, to paste into a SageMath or Jupyter cell |
+| `code/convex_hull_web_cell.sage` | The cell the web page runs on SageMathCell |
+| `code/convex_hull_tests.py` | Test suite: 15 special cases and 300 random clouds |
 
-## Pruebas
+The code comments are in Spanish.
 
-Pega en una celda de SageMath el código de un algoritmo y debajo `pruebas_cierre_convexo.py`, y ejecuta:
+## Tests
+
+Paste the code of one algorithm into a SageMath cell, add `convex_hull_tests.py` below it and run:
 
 ```python
 comprobar(cierreIncremental)
 comprobar(cierreDyV)
 ```
 
-Los dos algoritmos pasan las 315 pruebas.
+Both algorithms pass all 315 tests.
 
-## Requisitos
+## Requirements
 
-Solo un navegador con conexión a internet: el cálculo se hace en los servidores gratuitos de SageMathCell y no hay que instalar nada.
+Only a web browser with an internet connection: the computation runs on the free SageMathCell servers, so nothing has to be installed.
