@@ -1,0 +1,2832 @@
+<!DOCTYPE HTML>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width">
+    <title>Cierre convexo: incremental y divide y vencerás</title>
+    <meta name="description" content="Applet interactiva de SageMath que calcula el cierre convexo de una nube de puntos con un algoritmo incremental y otro de divide y vencerás, y enseña cada paso.">
+    <meta property="og:title" content="Cierre convexo: incremental y divide y vencerás">
+    <meta property="og:description" content="Applet interactiva de SageMath que calcula el cierre convexo de una nube de puntos con dos algoritmos y enseña cada paso. Geometría Computacional, iMAT, ICAI.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://pilarperezhernandez.github.io/convex-hull-sagemath/">
+    <meta property="og:image" content="https://pilarperezhernandez.github.io/convex-hull-sagemath/preview.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <script src="https://sagecell.sagemath.org/static/jquery.min.js"></script>
+    <script src="https://sagecell.sagemath.org/embedded_sagecell.js"></script>
+    <script>
+if (window.jQuery && window.sagecell) $(function () {
+    // Convertimos *cada* div de clase 'compute' en una celda de Sage
+    sagecell.makeSagecell({inputLocation: 'div.compute',
+    						template:       sagecell.templates.minimal,
+                           evalButtonText: 'Lanzar applet interactiva ahora'});
+});
+    </script>
+  </head>
+  <body style="width: 1000px;">
+
+<! Puede empezar a modificar a partir este punto!>
+<! Puede empezar a modificar a partir este punto!>
+<! Puede empezar a modificar a partir este punto!>
+
+<script>
+// Idioma y tema: se aplican antes de pintar la página para que no parpadee
+(function () {
+    var idioma = "es", tema = "oscuro";
+    try {
+        idioma = localStorage.getItem("cc-idioma") || idioma;
+        tema = localStorage.getItem("cc-tema") ||
+               (window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches ? "claro" : "oscuro");
+    } catch (e) {}
+    var h = document.documentElement;
+    h.setAttribute("data-idioma", idioma === "en" ? "en" : "es");
+    h.setAttribute("data-tema", tema === "claro" ? "claro" : "oscuro");
+    h.lang = idioma === "en" ? "en" : "es";
+})();
+</script>
+<!-- three.js dibuja la escena 3D del inicio; si no carga, la página funciona igual sin ella -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400..800&family=Hanken+Grotesk:ital,wght@0,400..700;1,400..700&display=swap">
+
+<style>
+/* ---------- Colores ---------- */
+:root {
+    --fondo: #F4F6FB;
+    --panel: #FFFFFF;
+    --panel-2: rgba(255, 255, 255, .72);
+    --tinta: #080E22;
+    --suave: #4E5A78;
+    --linea: rgba(8, 14, 34, .12);
+    --azul: #2452F5;
+    --cian: #0796B8;
+    --azul-suave: rgba(36, 82, 245, .09);
+    --naranja: #D97A00;
+    --rojo: #D12B3F;
+    --verde: #0C8A4A;
+    --gris: #8590A6;
+    --aura-1: rgba(36, 82, 245, .16);
+    --aura-2: rgba(7, 150, 184, .13);
+    --sombra: 0 30px 60px -34px rgba(8, 14, 34, .45), 0 2px 6px rgba(8, 14, 34, .05);
+    --titulos: "Unbounded", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    --fuente: "Hanken Grotesk", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    --salida: cubic-bezier(.23, 1, .32, 1);
+    --barra: 4.25rem;
+    --canal: clamp(1.25rem, 4vw, 4rem);
+}
+html[data-tema="oscuro"] {
+    --fondo: #04060E;
+    --panel: #0B1022;
+    --panel-2: rgba(13, 19, 40, .66);
+    --tinta: #EEF2FF;
+    --suave: #A0ACCB;
+    --linea: rgba(255, 255, 255, .11);
+    --azul: #6E8FFF;
+    --cian: #45D7F0;
+    --azul-suave: rgba(110, 143, 255, .13);
+    --naranja: #FFB938;
+    --rojo: #FF7D8C;
+    --verde: #58D892;
+    --gris: #7483A6;
+    --aura-1: rgba(72, 108, 255, .28);
+    --aura-2: rgba(40, 200, 230, .14);
+    --sombra: 0 30px 70px -30px rgba(0, 0, 0, .9), 0 0 0 1px rgba(255, 255, 255, .02);
+}
+
+/* ---------- Base ---------- */
+* { box-sizing: border-box; }
+html { scrollbar-color: var(--gris) transparent; }
+body {
+    width: auto !important;      /* la plantilla fija 1000px; así se adapta a la pantalla */
+    margin: 0; min-height: 100vh;
+    color: var(--tinta); background-color: var(--fondo);
+    background-image: radial-gradient(70rem 36rem at 88% -8rem, var(--aura-1), transparent 62%), radial-gradient(52rem 30rem at -8% 30%, var(--aura-2), transparent 62%);
+    background-attachment: fixed;
+    font-family: var(--fuente); font-size: 1.0625rem; line-height: 1.7; letter-spacing: .003em;
+    -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%;
+}
+html[data-idioma="es"] .en, html[data-idioma="en"] .es { display: none !important; }
+html[data-tema="claro"] .a-claro, html[data-tema="oscuro"] .a-oscuro { display: none; }
+::selection { background: var(--azul); color: #fff; }
+a { color: var(--azul); text-underline-offset: .2em; }
+:focus-visible { outline: 2px solid var(--cian); outline-offset: 3px; border-radius: 6px; }
+h1, h2, h3, h4 { margin: 0; font-family: var(--titulos); font-weight: 600; line-height: 1.14; letter-spacing: -.005em; text-wrap: balance; }
+p { margin: 0 0 1.1rem; text-wrap: pretty; }
+button { font-family: inherit; letter-spacing: inherit; }
+sup, sub { line-height: 0; }
+code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: .86em; background: var(--azul-suave); padding: .12em .45em; border-radius: 5px; white-space: nowrap; }
+
+/* ---------- Barra ---------- */
+.barra {
+    position: sticky; top: 0; z-index: 40; height: var(--barra);
+    display: flex; align-items: center; gap: 1.5rem; padding: 0 var(--canal);
+    background: color-mix(in srgb, var(--fondo) 78%, transparent);
+    -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4);
+    border-bottom: 1px solid var(--linea);
+}
+.marca { display: inline-flex; align-items: center; gap: .65rem; font-family: var(--titulos); font-weight: 600; font-size: .92rem; color: var(--tinta); text-decoration: none; white-space: nowrap; }
+.marca svg { width: 1.7rem; height: 1.7rem; flex: none; }
+.zonas { position: relative; display: flex; gap: .15rem; margin: 0 auto; padding: .28rem; border: 1px solid var(--linea); border-radius: 999px; background: var(--panel-2); overflow-x: auto; scrollbar-width: none; }
+.zonas::-webkit-scrollbar { display: none; }
+.zonas a { position: relative; z-index: 1; padding: .42rem 1rem; color: var(--suave); text-decoration: none; font-weight: 600; font-size: .92rem; white-space: nowrap; border-radius: 999px; transition: color .25s var(--salida); }
+.zonas a:hover { color: var(--tinta); }
+.zonas a[aria-current="page"] { color: #fff; }
+html[data-tema="oscuro"] .zonas a[aria-current="page"] { color: #04060E; }
+.pildora { position: absolute; z-index: 0; top: .28rem; bottom: .28rem; left: 0; width: 0; border-radius: 999px; background: var(--azul); transition: left .45s var(--salida), width .45s var(--salida); }
+.ajustes { display: flex; align-items: center; gap: .5rem; }
+.ajustes button { height: 2.3rem; min-width: 2.3rem; display: inline-grid; place-items: center; font-size: .82rem; font-weight: 700; color: var(--suave); background: transparent; border: 1px solid var(--linea); border-radius: 999px; cursor: pointer; padding: 0 .7rem; transition: transform .16s var(--salida), color .2s, border-color .2s, background-color .2s; }
+.ajustes button:hover { color: var(--tinta); border-color: var(--tinta); }
+.ajustes button:active, .boton:active, .conmutador button:active { transform: scale(.96); }
+.idiomas { display: flex; border: 1px solid var(--linea); border-radius: 999px; padding: 2px; }
+.idiomas button { border: 0; height: calc(2.3rem - 6px); }
+.idiomas button[aria-pressed="true"] { background: var(--tinta); color: var(--fondo); }
+#boton-tema { padding: 0; }
+#boton-tema svg { width: 1.05rem; height: 1.05rem; }
+
+/* ---------- Zonas ---------- */
+.vista { display: none; min-height: calc(100vh - var(--barra)); }
+.vista.activa { display: block; }
+.contenido { width: min(86rem, 100%); margin: 0 auto; padding: clamp(2.5rem, 6vw, 5rem) var(--canal) 5rem; }
+.vista.activa .contenido > *, .sub.activa > *, .panel-alg.activa > * { animation: entra .7s var(--salida) both; animation-delay: calc(var(--i, 0) * 70ms); }
+.contenido > :nth-child(2), .sub > :nth-child(2), .panel-alg > :nth-child(2) { --i: 1; }
+.contenido > :nth-child(3), .sub > :nth-child(3), .panel-alg > :nth-child(3) { --i: 2; }
+.contenido > :nth-child(4), .sub > :nth-child(4), .panel-alg > :nth-child(4) { --i: 3; }
+.contenido > :nth-child(n+5) { --i: 4; }
+@keyframes entra { from { opacity: 0; transform: translateY(22px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+.cabecera { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(1.5rem, 5vw, 5rem); align-items: start; margin-bottom: clamp(2rem, 4vw, 3.5rem); }
+.vista h2 { font-size: clamp(2rem, 4.2vw, 3.6rem); font-weight: 700; line-height: 1.08; }
+.cabecera .entrada { color: var(--suave); font-size: 1.12rem; line-height: 1.65; margin: 0; }
+.cabecera .entrada p:last-child { margin-bottom: 0; }
+.vista h3 { font-size: 1.25rem; margin: 0 0 .9rem; }
+.vista h4 { font-size: .98rem; }
+
+.tarjeta { position: relative; background: var(--panel-2); border: 1px solid var(--linea); border-radius: 20px; padding: clamp(1.3rem, 2.4vw, 2rem); box-shadow: var(--sombra); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.inclina { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .5s var(--salida), border-color .3s; transform-style: preserve-3d; }
+.inclina:hover { border-color: color-mix(in srgb, var(--azul) 55%, transparent); }
+.inclina::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .3s; background: radial-gradient(22rem circle at var(--mx, 50%) var(--my, 50%), var(--azul-suave), transparent 60%); }
+.inclina:hover::after { opacity: 1; }
+
+.boton { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: .55rem; font-size: .98rem; font-weight: 700; text-decoration: none; cursor: pointer; padding: .85rem 1.5rem; border-radius: 999px; border: 1px solid var(--linea); color: var(--tinta); background: var(--panel-2); transition: transform .16s var(--salida), background-color .25s, color .25s, border-color .25s, box-shadow .25s; }
+.boton:hover { border-color: var(--tinta); }
+.boton.lleno { border-color: transparent; color: #fff; background: linear-gradient(120deg, var(--azul), var(--cian)); box-shadow: 0 14px 30px -14px var(--azul); }
+html[data-tema="oscuro"] .boton.lleno { color: #04060E; }
+.boton.lleno:hover { box-shadow: 0 18px 38px -12px var(--azul); transform: translateY(-2px); }
+.boton.lleno:active { transform: scale(.97); }
+.boton.chico { padding: .5rem 1rem; font-size: .88rem; font-weight: 600; }
+.boton svg { width: 1rem; height: 1rem; }
+.acciones { display: flex; flex-wrap: wrap; gap: .8rem; }
+
+.conmutador { display: inline-flex; gap: .2rem; padding: .3rem; border: 1px solid var(--linea); border-radius: 999px; background: var(--panel-2); max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.conmutador button { font-size: .95rem; font-weight: 700; color: var(--suave); background: transparent; border: 0; padding: .6rem 1.25rem; border-radius: 999px; cursor: pointer; white-space: nowrap; transition: transform .16s var(--salida), background-color .25s, color .25s; }
+.conmutador button:hover { color: var(--tinta); }
+.conmutador button[aria-selected="true"] { background: var(--tinta); color: var(--fondo); }
+.sub, .panel-alg { display: none; }
+.sub.activa, .panel-alg.activa { display: block; }
+
+/* ---------- Inicio ---------- */
+#inicio { position: relative; overflow: hidden; }
+#inicio.activa { display: grid; grid-template-rows: 1fr auto; min-height: calc(100vh - var(--barra)); }
+#hero3d { position: absolute; inset: 0; width: 100%; height: 100%; }
+.portada { position: relative; display: grid; grid-template-columns: minmax(0, 34rem) 1fr; align-items: center; padding: clamp(2rem, 5vh, 4rem) var(--canal); pointer-events: none; }
+.portada > * { pointer-events: auto; }
+.portada .texto > * { animation: entra .9s var(--salida) both; animation-delay: calc(var(--i, 0) * 110ms + 150ms); }
+.portada h1 { font-size: clamp(2.5rem, 5.6vw, 5rem); font-weight: 700; line-height: 1.04; letter-spacing: -.01em; }
+.portada h1 em { font-style: normal; background: linear-gradient(100deg, var(--azul), var(--cian)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.portada .bajada { --i: 1; font-size: clamp(1.1rem, 1.5vw, 1.3rem); line-height: 1.5; color: var(--suave); max-width: 31ch; margin: 1.5rem 0 1.2rem; }
+.portada .firma { --i: 2; margin: 0 0 2rem; font-size: .95rem; line-height: 1.6; color: var(--suave); max-width: 44ch; }
+.portada .firma b { color: var(--tinta); font-weight: 600; }
+.portada .acciones { --i: 3; }
+.mando-hero { justify-self: end; align-self: end; width: min(20rem, 100%); padding: 1rem 1.1rem; border-radius: 18px; }
+.mando-hero .conmutador { display: flex; margin-bottom: .8rem; }
+.mando-hero .conmutador button { flex: 1; padding: .45rem .5rem; font-size: .85rem; }
+.mando-hero p { margin: 0 0 .8rem; font-size: .9rem; line-height: 1.5; color: var(--suave); min-height: 4.5em; }
+.cifras { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--linea); background: color-mix(in srgb, var(--fondo) 55%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.cifras > div { padding: 1.3rem var(--canal) 1.5rem; border-left: 1px solid var(--linea); }
+.cifras > div:first-child { border-left: 0; }
+.cifras b { display: block; font-family: var(--titulos); font-weight: 600; font-size: clamp(1.3rem, 2.3vw, 2rem); line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cifras span { display: block; color: var(--suave); font-size: .9rem; line-height: 1.4; margin-top: .3rem; }
+
+/* ---------- Introducción: algoritmos ---------- */
+.escenario { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: clamp(1.5rem, 3vw, 3rem); align-items: start; margin-top: 2rem; }
+.reproductor { position: sticky; top: calc(var(--barra) + 1.5rem); padding: 0; overflow: hidden; }
+.reproductor canvas { display: block; width: 100%; height: clamp(18rem, 46vh, 30rem); touch-action: pan-y; cursor: grab; }
+.reproductor canvas:active { cursor: grabbing; }
+.reproductor .pie-rep { padding: 1.1rem 1.3rem 1.3rem; border-top: 1px solid var(--linea); }
+.reproductor .pie { margin: 0 0 .9rem; font-size: .95rem; line-height: 1.5; min-height: 4.5em; color: var(--suave); }
+.reproductor .pie b { display: block; color: var(--tinta); font-variant-numeric: tabular-nums; }
+.progreso { height: 3px; background: var(--linea); border-radius: 3px; margin-bottom: .9rem; overflow: hidden; }
+.progreso i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--azul), var(--cian)); transition: width .35s var(--salida); }
+.panel-alg p { max-width: 60ch; }
+ol.pasos { list-style: none; counter-reset: p; margin: 1.5rem 0; padding: 0; display: grid; gap: .7rem; }
+ol.pasos > li { counter-increment: p; position: relative; padding: 1.05rem 1.2rem 1.05rem 4rem; border: 1px solid var(--linea); border-radius: 16px; background: var(--panel-2); line-height: 1.6; transition: border-color .3s, transform .4s var(--salida); }
+ol.pasos > li:hover { border-color: color-mix(in srgb, var(--azul) 55%, transparent); transform: translateX(6px); }
+ol.pasos > li::before { content: counter(p); position: absolute; left: 1.1rem; top: 1rem; width: 2rem; height: 2rem; display: grid; place-items: center; border-radius: 10px; font-family: var(--titulos); font-size: .85rem; font-weight: 600; color: #fff; background: linear-gradient(135deg, var(--azul), var(--cian)); }
+html[data-tema="oscuro"] ol.pasos > li::before { color: #04060E; }
+.acordeon { border-top: 1px solid var(--linea); }
+.acordeon:last-of-type { border-bottom: 1px solid var(--linea); }
+.acordeon summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.1rem .2rem; font-family: var(--titulos); font-weight: 500; font-size: .98rem; }
+.acordeon summary::-webkit-details-marker { display: none; }
+.acordeon summary::after { content: ""; flex: none; width: .6rem; height: .6rem; border-right: 2px solid var(--azul); border-bottom: 2px solid var(--azul); transform: rotate(45deg); transition: transform .35s var(--salida); margin-right: .4rem; }
+.acordeon[open] summary::after { transform: rotate(-135deg); }
+.acordeon summary:hover { color: var(--azul); }
+.acordeon .dentro { padding: 0 .2rem 1.2rem; animation: entra .5s var(--salida); }
+.acordeon ul { margin: 0; padding-left: 1.2rem; }
+.acordeon li { margin-bottom: .6rem; max-width: 60ch; }
+.acordeon li::marker { color: var(--azul); }
+.formula { text-align: center; font-size: 1.2rem; margin: 1.2rem 0; }
+.banda-figura.activa { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: clamp(1.5rem, 3vw, 3rem); align-items: center; margin-top: clamp(3rem, 6vw, 5rem); padding-top: clamp(2rem, 4vw, 3.5rem); border-top: 1px solid var(--linea); }
+.figura { margin: 0; padding: 0; overflow: hidden; }
+.figura svg { display: block; width: 100%; height: auto; background: var(--panel); }
+.mandos { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; padding: .9rem 1.1rem; border-top: 1px solid var(--linea); }
+.mandos .cuenta { margin-left: auto; font-weight: 700; font-size: .9rem; font-variant-numeric: tabular-nums; }
+.figura .frase { margin: 0; padding: 0 1.1rem 1rem; font-size: .95rem; line-height: 1.5; min-height: 3.8rem; }
+.figura figcaption { padding: .8rem 1.1rem; border-top: 1px solid var(--linea); font-size: .88rem; color: var(--suave); }
+.f-nube { fill: var(--gris); }
+.f-partida { fill: none; stroke: var(--azul); stroke-width: 2; stroke-linejoin: round; }
+.f-partida-p { fill: var(--azul); }
+.f-tangente { stroke: var(--rojo); stroke-width: 3.5; stroke-linecap: round; }
+.f-resultado { fill: var(--verde); fill-opacity: .14; stroke: var(--verde); stroke-width: 2; stroke-dasharray: 7 5; stroke-linejoin: round; }
+.f-resultado-p { fill: var(--verde); }
+.f-nuevo { fill: var(--naranja); stroke: var(--panel); stroke-width: 2; }
+.figura[data-pasos] svg > * { animation: aparece .3s var(--salida); }
+@keyframes aparece { from { opacity: 0; } to { opacity: 1; } }
+ul.colores { list-style: none; padding: 0; margin: 0; display: grid; gap: .9rem; }
+ul.colores li { padding-left: 1.9rem; position: relative; }
+ul.colores li::before { content: ""; position: absolute; left: 0; top: .42em; width: 1rem; height: 1rem; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 22%, transparent); }
+
+/* ---------- Instrucciones ---------- */
+.guia { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: clamp(1.5rem, 3vw, 3rem); align-items: start; }
+.guia ol { list-style: none; padding: 0; margin: 0 0 1.5rem; counter-reset: paso; display: grid; gap: .6rem; }
+.guia ol > li { counter-increment: paso; position: relative; padding: 1.1rem 1.3rem 1.1rem 4.2rem; border-radius: 16px; border: 1px solid transparent; line-height: 1.6; cursor: default; transition: background-color .3s, border-color .3s, transform .4s var(--salida); }
+.guia ol > li::before { content: counter(paso); position: absolute; left: 1.1rem; top: 1.05rem; width: 2.1rem; height: 2.1rem; border-radius: 10px; display: grid; place-items: center; font-family: var(--titulos); font-weight: 600; font-size: .85rem; color: var(--azul); border: 1.5px solid var(--azul); transition: background-color .3s, color .3s; }
+.guia ol > li.marcado { background: var(--panel-2); border-color: var(--linea); box-shadow: var(--sombra); transform: translateX(6px); }
+.guia ol > li.marcado::before { background: var(--azul); color: var(--panel); }
+.guia .pruebas { color: var(--suave); padding: 0 1.3rem; }
+.esquema { position: sticky; top: calc(var(--barra) + 1.5rem); background: #fff; color: #080E22; border-radius: 20px; padding: 0; box-shadow: var(--sombra); border: 1px solid var(--linea); font-size: .86rem; overflow: hidden; }
+.esquema .cromo { display: flex; align-items: center; gap: .4rem; padding: .7rem 1rem; background: #EEF1F7; border-bottom: 1px solid #DCE2EE; color: #4E5A78; font-weight: 600; font-size: .78rem; }
+.esquema .cromo i { width: .6rem; height: .6rem; border-radius: 50%; background: #C7CFDE; }
+.esquema .cromo span { margin-left: .5rem; }
+.esquema .cuerpo { padding: 1.2rem; }
+.esquema .lanzar { display: inline-block; background: #2452F5; color: #fff; font-weight: 700; padding: .55rem 1rem; border-radius: 999px; margin: .7rem 0 .8rem .6rem; transition: opacity .3s, box-shadow .3s; }
+.esquema .control { display: grid; grid-template-columns: 7rem 1fr; gap: .7rem; align-items: center; padding: .55rem .6rem; border-radius: 10px; transition: background-color .3s, opacity .3s, box-shadow .3s; }
+.esquema .control > span:first-child { text-align: right; color: #4E5A78; }
+.esquema .op { display: flex; flex-wrap: wrap; gap: .3rem; }
+.esquema .op i { font-style: normal; border: 1px solid #D5DBE8; border-radius: 6px; padding: .18rem .5rem; background: #F3F5F9; }
+.esquema .op i:first-child { background: #fff; border-color: #080E22; }
+.esquema .des { height: 6px; border-radius: 6px; background: #E3E8F1; position: relative; }
+.esquema .des::after { content: ""; position: absolute; left: var(--p, 20%); top: -5px; width: 16px; height: 16px; border-radius: 5px; background: #fff; border: 1px solid #8590A6; }
+.esquema .caja { border: 1px solid #8590A6; border-radius: 4px; padding: .25rem .45rem; font-family: ui-monospace, Consolas, monospace; font-size: .75rem; white-space: nowrap; overflow: hidden; }
+.esquema.con-foco .control, .esquema.con-foco .lanzar { opacity: .3; }
+.esquema .foco { opacity: 1 !important; background: rgba(36, 82, 245, .08); box-shadow: 0 0 0 2px #2452F5; }
+.esquema .lanzar.foco { background: #2452F5; box-shadow: 0 0 0 4px rgba(36, 82, 245, .25); }
+
+/* ---------- Applet ---------- */
+.ventana { padding: 0; overflow: hidden; }
+.ventana .cromo { display: flex; align-items: center; gap: .45rem; padding: .85rem 1.2rem; border-bottom: 1px solid var(--linea); color: var(--suave); font-weight: 600; font-size: .85rem; }
+.ventana .cromo i { width: .7rem; height: .7rem; border-radius: 50%; background: var(--linea); }
+.ventana .cromo span { margin-left: .6rem; }
+.hoja-applet { background: #fff; color: #080E22; padding: clamp(1.2rem, 2.5vw, 2rem); overflow-x: auto; min-height: 9rem; }
+.hoja-applet .sagecell_evalButton, .hoja-applet button.sagecell_evalButton {
+    font-family: var(--fuente) !important; font-size: 1.05rem !important; font-weight: 700 !important;
+    color: #fff !important; background: linear-gradient(120deg, #2452F5, #0796B8) !important; border: 0 !important;
+    padding: .95rem 1.8rem !important; border-radius: 999px !important; cursor: pointer; box-shadow: 0 14px 30px -14px #2452F5;
+    transition: transform .16s var(--salida), box-shadow .25s;
+}
+.hoja-applet .sagecell_evalButton:hover { transform: translateY(-2px); box-shadow: 0 18px 38px -12px #2452F5; }
+.hoja-applet .sagecell_evalButton:active { transform: scale(.97); }
+.hoja-applet img { max-width: 100%; height: auto; }
+.hoja-applet a { color: #2452F5; }
+.nota { font-size: .92rem; color: var(--suave); margin: 1.2rem 0 0; }
+.aviso { display: none; padding: 1rem 1.2rem; border-radius: 14px; border: 1px solid var(--naranja); margin-bottom: 1.2rem; }
+.sin-sage .aviso { display: block; }
+
+/* ---------- Discusión ---------- */
+.sub { margin-top: 2.2rem; }
+.dos.activa, .dos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(1.2rem, 2.5vw, 2rem); align-items: start; }
+.sub.dos:not(.activa) { display: none; }
+.sub.dos[data-sub="mejoras"] { align-items: stretch; }
+.sub .entrada { color: var(--suave); font-size: 1.1rem; max-width: 70ch; margin-bottom: 2rem; }
+.tabla { overflow-x: auto; margin: 1.2rem 0 1.8rem; }
+.versus .tabla { margin: 0; }
+table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: .98rem; line-height: 1.5; }
+th, td { text-align: left; vertical-align: top; padding: 1rem 1.3rem; border-bottom: 1px solid var(--linea); }
+tr:last-child > * { border-bottom: 0; }
+thead th { font-family: var(--titulos); font-weight: 600; font-size: 1rem; }
+thead th:nth-child(2) { color: var(--azul); }
+thead th:nth-child(3) { color: var(--cian); }
+tbody th { font-weight: 700; color: var(--suave); width: 11rem; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.versus { padding: .6rem; }
+.barras { display: grid; gap: 1.4rem; margin: .5rem 0 1.5rem; }
+.barras .grupo { display: grid; grid-template-columns: 5.5rem 1fr; gap: .4rem 1rem; align-items: center; }
+.barras .n { grid-row: span 2; font-family: var(--titulos); font-weight: 600; font-size: .9rem; font-variant-numeric: tabular-nums; text-align: right; }
+.barras .b { height: 1.7rem; border-radius: 6px; width: 0; min-width: 3px; background: var(--azul); transition: width 1.1s var(--salida); position: relative; }
+.barras .b.dv { background: var(--cian); }
+.barras .b span { position: absolute; left: calc(100% + .6rem); top: 50%; transform: translateY(-50%); font-size: .85rem; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.clave { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; font-size: .88rem; color: var(--suave); margin-bottom: 1.4rem; }
+.clave i { display: inline-block; width: .8rem; height: .8rem; border-radius: 3px; margin-right: .45rem; vertical-align: -.05em; }
+.tarjeta table { font-size: .92rem; }
+.tarjeta th, .tarjeta td { padding: .7rem .6rem; }
+dl.usos { margin: 0; display: grid; gap: .5rem; }
+dl.usos > div { padding: 1rem 1.3rem; border-radius: 16px; border: 1px solid transparent; cursor: pointer; transition: background-color .3s, border-color .3s, transform .4s var(--salida); }
+dl.usos dt { font-family: var(--titulos); font-weight: 500; font-size: .98rem; }
+dl.usos dd { margin: .3rem 0 0; color: var(--suave); display: grid; grid-template-rows: 0fr; transition: grid-template-rows .45s var(--salida); }
+dl.usos dd > span { overflow: hidden; }
+dl.usos > div.marcado { background: var(--panel-2); border-color: var(--linea); box-shadow: var(--sombra); transform: translateX(6px); }
+dl.usos > div.marcado dt { color: var(--azul); }
+dl.usos > div.marcado dd { grid-template-rows: 1fr; }
+.demo { position: sticky; top: calc(var(--barra) + 1.5rem); }
+.demo svg { display: block; width: 100%; height: auto; }
+.demo p { padding: 1rem 1.2rem; margin: 0; font-size: .92rem; border-top: 1px solid var(--linea); min-height: 4rem; }
+.d-punto { fill: var(--gris); }
+.d-cierre { fill: var(--azul-suave); stroke: var(--azul); stroke-width: 2; stroke-linejoin: round; transition: fill .3s, stroke .3s; }
+.d-alerta { fill: rgba(209, 43, 63, .16); stroke: var(--rojo); }
+.d-linea { stroke: var(--naranja); stroke-width: 3; stroke-linecap: round; fill: none; }
+.d-forma { fill: var(--gris); fill-opacity: .25; stroke: var(--tinta); stroke-width: 2; stroke-linejoin: round; }
+.d-hueco { fill: var(--naranja); fill-opacity: .4; }
+
+/* ---------- Bibliografía ---------- */
+.biblio { list-style: none; counter-reset: b; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.biblio li { counter-increment: b; position: relative; padding: 1.4rem 1.5rem 1.4rem 4.6rem; border: 1px solid var(--linea); border-radius: 18px; background: var(--panel-2); font-size: .98rem; line-height: 1.6; }
+.biblio li::before { content: "[" counter(b) "]"; position: absolute; left: 1.4rem; top: 1.35rem; font-family: var(--titulos); font-weight: 600; font-size: .95rem; color: var(--azul); }
+.pie-pagina { color: var(--suave); font-size: .9rem; margin: 3rem 0 0; padding-top: 1.2rem; border-top: 1px solid var(--linea); }
+
+/* ---------- Pantallas estrechas ---------- */
+@media (max-width: 68rem) {
+    .cabecera, .escenario, .guia, .banda-figura.activa, .dos, .dos.activa { grid-template-columns: minmax(0, 1fr); }
+    .reproductor, .esquema, .demo { position: static; }
+    .portada { grid-template-columns: minmax(0, 1fr); align-items: end; }
+    .mando-hero { justify-self: start; margin-top: 1.5rem; }
+    .cifras { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .cifras > div:nth-child(3) { border-left: 0; }
+    .cifras > div:nth-child(n+3) { border-top: 1px solid var(--linea); }
+    .biblio { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 52rem) {
+    :root { --barra: 7rem; }
+    .barra { height: auto; flex-wrap: wrap; gap: .6rem; padding-top: .6rem; padding-bottom: .6rem; }
+    .marca { margin-right: auto; }
+    .zonas { order: 3; width: 100%; margin: 0; }
+    .portada { padding-top: 46vh; }
+    .cifras > div { padding: 1rem var(--canal); }
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+@media print {
+    .barra, #inicio, .conmutador, .mandos, .demo, .esquema, .reproductor { display: none !important; }
+    .vista, .sub, .panel-alg { display: block !important; min-height: 0; }
+}
+
+/* ---------- Applet: controles a la izquierda, dibujo y reproductor a la derecha ---------- */
+.lab { display: grid; grid-template-columns: minmax(0, 21rem) minmax(0, 1fr); gap: clamp(1.2rem, 2.5vw, 2rem); align-items: start; }
+.lab-mandos { display: grid; gap: 1.2rem; }
+.lab-mandos h3 { margin: 0; }
+.fichas { display: flex; flex-wrap: wrap; gap: .4rem; }
+.fichas button { font-size: .9rem; font-weight: 600; color: var(--suave); background: transparent; border: 1px solid var(--linea); border-radius: 999px; padding: .5rem 1rem; cursor: pointer; transition: transform .16s var(--salida), color .2s, background-color .2s, border-color .2s; }
+.fichas button:hover { color: var(--tinta); border-color: var(--tinta); }
+.fichas button:active { transform: scale(.96); }
+.fichas button[aria-pressed="true"] { background: var(--tinta); color: var(--fondo); border-color: var(--tinta); }
+.fichas.chicas button { padding: .3rem .65rem; font-size: .8rem; font-variant-numeric: tabular-nums; }
+#lab-auto, #lab-mano { display: grid; gap: 1rem; justify-items: start; }
+#lab-mano[hidden], #lab-auto[hidden] { display: none; }
+.campo { display: grid; gap: .45rem; width: 100%; font-size: .92rem; font-weight: 600; color: var(--suave); }
+.campo > span { display: flex; justify-content: space-between; }
+.campo output { color: var(--tinta); font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; height: 1.4rem; margin: 0; accent-color: var(--azul); cursor: pointer; }
+.pista { margin: 0; font-size: .9rem; line-height: 1.5; color: var(--suave); }
+#lab-texto { width: 100%; resize: vertical; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: .8rem; line-height: 1.5; color: var(--tinta); background: transparent; border: 1px solid var(--linea); border-radius: 12px; padding: .7rem .8rem; }
+#lab-texto:focus { outline: 2px solid var(--azul); outline-offset: 1px; }
+.estado { margin: 0; font-size: .88rem; line-height: 1.5; color: var(--suave); min-height: 2.7em; }
+.estado.mal { color: var(--rojo); }
+.estado.bien { color: var(--verde); }
+/* la celda de Sage: solo se ve su botón; el código y la salida en bruto quedan ocultos */
+.compute .sagecell { border: 0 !important; margin: 0 !important; padding: 0 !important; background: transparent !important; }
+.compute textarea, .compute .sagecell_editor, .compute .sagecell_output_elements, .compute .sagecell_sessionOutput, .compute .sagecell_sessionFiles, .compute .sagecell_permalink, .compute .sagecell_editorToggle, .compute .sagecell_done { position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important; clip: rect(0 0 0 0) !important; border: 0 !important; padding: 0 !important; margin: 0 !important; }
+.compute .sagecell_evalButton, .compute button.sagecell_evalButton {
+    display: block; width: 100%; font-family: var(--fuente) !important; font-size: 1rem !important; font-weight: 700 !important; line-height: 1.3 !important;
+    color: #fff !important; background: linear-gradient(120deg, var(--azul), var(--cian)) !important; border: 0 !important;
+    padding: .95rem 1.2rem !important; border-radius: 999px !important; cursor: pointer; box-shadow: 0 14px 30px -14px var(--azul);
+    transition: transform .16s var(--salida), box-shadow .25s;
+}
+html[data-tema="oscuro"] .compute .sagecell_evalButton { color: #04060E !important; }
+.compute .sagecell_evalButton:hover { transform: translateY(-2px); box-shadow: 0 18px 38px -12px var(--azul); }
+.compute .sagecell_evalButton:active { transform: scale(.97); }
+.compute .sagecell_evalButton .ui-button-text { padding: 0 !important; }
+.compute .sagecell_options { display: none !important; }
+.compute .sagecell_input { overflow: visible !important; }
+#applet .cabecera { margin-bottom: 1.8rem; }
+.compute .sagecell_poweredBy { font-size: .75rem; margin-top: .7rem; color: var(--suave); text-align: center; }
+.compute .sagecell_poweredBy a { color: var(--suave); }
+.compute.ocupada .sagecell_evalButton { opacity: .6; pointer-events: none; }
+
+.lab-escena { padding: 0; overflow: hidden; }
+.lab-escena:focus-visible { outline-offset: 0; }
+.lab-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .8rem; padding: 1rem 1.2rem; border-bottom: 1px solid var(--linea); }
+.sello { font-size: .85rem; font-weight: 700; color: var(--verde); }
+.sello.mal { color: var(--rojo); }
+.lab-lienzos { display: grid; grid-template-columns: minmax(0, 1fr); }
+.lab-lienzos.doble { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.lab-lienzos figure { margin: 0; min-width: 0; }
+.lab-lienzos.doble figure + figure { border-left: 1px solid var(--linea); }
+.lab-lienzos figcaption { padding: .8rem 1.2rem 0; font-family: var(--titulos); font-weight: 500; font-size: .85rem; color: var(--suave); }
+.lab-lienzos figcaption:empty { display: none; }
+.lab-lienzos svg { display: block; width: 100%; height: clamp(17rem, 50vh, 34rem); touch-action: none; }
+.lab-lienzos.editable svg { cursor: crosshair; }
+.lab-lienzos .frase { margin: 0; padding: 0 1.2rem 1rem; min-height: 4.4em; font-size: .98rem; line-height: 1.5; }
+.lab-lienzos .frase b { display: block; font-family: var(--titulos); font-weight: 500; font-size: .8rem; color: var(--azul); font-variant-numeric: tabular-nums; margin-bottom: .15rem; }
+.lab-rep { display: flex; align-items: center; gap: .4rem; padding: .8rem 1.2rem; border-top: 1px solid var(--linea); flex-wrap: wrap; }
+.lab-rep > button { width: 2.5rem; height: 2.5rem; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--linea); background: transparent; color: var(--tinta); cursor: pointer; transition: transform .16s var(--salida), background-color .2s, border-color .2s; }
+.lab-rep > button:hover { border-color: var(--tinta); }
+.lab-rep > button:active { transform: scale(.92); }
+.lab-rep > button svg { width: 1.1rem; height: 1.1rem; fill: currentColor; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.lab-rep > button.principal { width: 3rem; height: 3rem; border: 0; color: #fff; background: linear-gradient(135deg, var(--azul), var(--cian)); }
+html[data-tema="oscuro"] .lab-rep > button.principal { color: #04060E; }
+.lab-rep .i-pausa, .lab-rep.en-marcha .i-play { display: none; }
+.lab-rep.en-marcha .i-pausa { display: block; }
+.lab-rep input[type="range"] { flex: 1 1 8rem; margin: 0 .6rem; }
+.lab-rep .cuenta { font-size: .88rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; min-width: 6.5rem; text-align: right; }
+.lab-rep.apagado { opacity: .45; pointer-events: none; }
+.lab-leyenda { list-style: none; margin: 0; padding: .9rem 1.2rem 1.1rem; border-top: 1px solid var(--linea); display: flex; flex-wrap: wrap; gap: .5rem 1.4rem; font-size: .85rem; color: var(--suave); }
+.lab-leyenda li { display: flex; align-items: center; gap: .5rem; }
+.lab-leyenda li::before { content: ""; width: .75rem; height: .75rem; border-radius: 50%; background: var(--c); }
+.lab-datos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(.8rem, 1.5vw, 1.2rem); margin-top: clamp(1.2rem, 2.5vw, 2rem); }
+.lab-datos[hidden] { display: none; }
+.lab-datos .tarjeta { padding: 1.2rem 1.3rem; border-radius: 16px; }
+.lab-datos b { display: block; font-family: var(--titulos); font-weight: 600; font-size: clamp(1.1rem, 1.8vw, 1.5rem); line-height: 1.25; font-variant-numeric: tabular-nums; }
+.lab-datos span { display: block; color: var(--suave); font-size: .88rem; line-height: 1.4; margin-top: .3rem; }
+.lab-vertices { grid-column: 1 / -1; }
+.lab-vertices code { white-space: normal; background: none; padding: 0; font-size: .85rem; line-height: 1.7; word-break: break-word; }
+
+/* el dibujo */
+.l-malla { fill: var(--linea); }
+.l-banda { fill: var(--azul-suave); }
+.l-barrido { stroke: var(--naranja); stroke-width: 1.5; stroke-dasharray: 6 6; opacity: .7; }
+.l-res { fill: var(--verde); fill-opacity: .13; stroke: var(--verde); stroke-width: 3; stroke-linejoin: round; animation: l-entra .45s var(--salida); }
+.l-part { fill: var(--azul); fill-opacity: .07; stroke: var(--azul); stroke-width: 2; stroke-linejoin: round; stroke-dasharray: 7 6; }
+.l-tan { stroke: var(--rojo); stroke-width: 4.5; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: l-traza .55s var(--salida) .1s forwards; }
+.l-p { fill: var(--gris); opacity: .55; }
+.l-p.hecho { fill: var(--tinta); opacity: .85; }
+.l-p.part { fill: var(--azul); opacity: 1; }
+.l-p.res { fill: var(--verde); opacity: 1; }
+.l-p.previa { fill: var(--azul); opacity: .9; }
+.l-nuevo { fill: var(--naranja); stroke: var(--panel); stroke-width: 2.5; }
+.l-onda { fill: none; stroke: var(--naranja); stroke-width: 2.5; transform-box: fill-box; transform-origin: center; animation: l-onda 1s var(--salida) forwards; }
+.l-aviso { fill: var(--suave); font-family: var(--fuente); font-size: 22px; font-weight: 600; }
+@keyframes l-entra { from { fill-opacity: 0; stroke-opacity: 0; } }
+@keyframes l-traza { to { stroke-dashoffset: 0; } }
+@keyframes l-onda { from { transform: scale(.4); opacity: 1; } to { transform: scale(2.6); opacity: 0; } }
+@media (max-width: 68rem) {
+    .lab { grid-template-columns: minmax(0, 1fr); }
+    .lab-datos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .lab-lienzos.doble { grid-template-columns: minmax(0, 1fr); }
+    .lab-lienzos.doble figure + figure { border-left: 0; border-top: 1px solid var(--linea); }
+}
+</style>
+
+
+<header class="barra">
+  <a class="marca" href="#inicio">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><polygon points="6,20 10,7 23,4 28,15 19,28" fill="none" stroke="var(--azul)" stroke-width="2.2" stroke-linejoin="round"/><circle cx="6" cy="20" r="2.6" fill="var(--cian)"/><circle cx="10" cy="7" r="2.6" fill="var(--cian)"/><circle cx="23" cy="4" r="2.6" fill="var(--cian)"/><circle cx="28" cy="15" r="2.6" fill="var(--cian)"/><circle cx="19" cy="28" r="2.6" fill="var(--cian)"/><circle cx="16" cy="15" r="2" fill="var(--gris)"/></svg>
+    <span class="es" lang="es">Cierre convexo</span><span class="en" lang="en">Convex hull</span>
+  </a>
+  <nav class="zonas" aria-label="Zonas / Sections">
+    <span class="pildora" aria-hidden="true"></span>
+    <a href="#inicio"><span class="es" lang="es">Inicio</span><span class="en" lang="en">Home</span></a>
+    <a href="#introduccion"><span class="es" lang="es">Introducción</span><span class="en" lang="en">Introduction</span></a>
+    <a href="#instrucciones"><span class="es" lang="es">Instrucciones</span><span class="en" lang="en">Instructions</span></a>
+    <a href="#applet">Applet</a>
+    <a href="#discusion"><span class="es" lang="es">Discusión</span><span class="en" lang="en">Discussion</span></a>
+    <a href="#bibliografia"><span class="es" lang="es">Bibliografía</span><span class="en" lang="en">References</span></a>
+  </nav>
+  <div class="ajustes">
+    <div class="idiomas" role="group" aria-label="Idioma / Language">
+      <button type="button" data-idioma="es" lang="es">ES</button><button type="button" data-idioma="en" lang="en">EN</button>
+    </div>
+    <button type="button" id="boton-tema" aria-label="Cambiar entre modo claro y oscuro / Switch between light and dark mode">
+      <svg class="a-oscuro" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+      <svg class="a-claro" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+    </button>
+  </div>
+</header>
+
+<main>
+
+<!-- ================================================================= -->
+<section class="vista" id="inicio">
+  <canvas id="hero3d" aria-hidden="true"></canvas>
+  <div class="portada">
+    <div class="texto">
+      <h1><span class="es" lang="es">Cierre convexo</span><span class="en" lang="en">Convex hull</span></h1>
+      <p class="bajada">
+        <span class="es" lang="es">de una nube de puntos, con un algoritmo incremental y otro de divide y vencerás</span>
+        <span class="en" lang="en">of a point cloud, with an incremental algorithm and a divide-and-conquer one</span>
+      </p>
+      <p class="firma es" lang="es">Una applet interactiva impulsada por SageMath. Por <b>Sofía Sánchez Guillán</b>, <b>Jimena Zubizarreta Gómez</b> y <b>Pilar Pérez Hernández</b>.</p>
+      <p class="firma en" lang="en">An interactive applet powered by SageMath. By <b>Sofía Sánchez Guillán</b>, <b>Jimena Zubizarreta Gómez</b> and <b>Pilar Pérez Hernández</b>.</p>
+      <div class="acciones">
+        <a class="boton lleno" href="#applet"><span class="es" lang="es">Abrir la applet</span><span class="en" lang="en">Open the applet</span></a>
+        <a class="boton" href="#introduccion"><span class="es" lang="es">Ver los algoritmos</span><span class="en" lang="en">See the algorithms</span></a>
+      </div>
+    </div>
+    <div class="tarjeta mando-hero" id="mando-hero">
+      <div class="conmutador" role="tablist">
+        <button type="button" role="tab" data-modo="3d" aria-selected="true"><span class="es" lang="es">En el espacio</span><span class="en" lang="en">In space</span></button>
+        <button type="button" role="tab" data-modo="2d" aria-selected="false"><span class="es" lang="es">En el plano</span><span class="en" lang="en">On the plane</span></button>
+      </div>
+      <p id="hero-pie"></p>
+      <button type="button" class="boton chico" id="hero-nube"><span class="es" lang="es">Otra nube</span><span class="en" lang="en">New cloud</span></button>
+    </div>
+  </div>
+  <div class="cifras">
+    <div><b data-cuenta="2">2</b><span class="es" lang="es">algoritmos que llegan al mismo cierre</span><span class="en" lang="en">algorithms reaching the same hull</span></div>
+    <div><b><i>O</i>(<i>n</i> log <i>n</i>)</b><span class="es" lang="es">coste de los dos, el mejor posible</span><span class="en" lang="en">cost of both, the best possible</span></div>
+    <div><b data-cuenta="0.74" data-dec="2" data-suf=" s">0,74 s</b><span class="es" lang="es">para 100.000 puntos con el incremental</span><span class="en" lang="en">for 100,000 points with the incremental one</span></div>
+    <div><b data-cuenta="3000" data-pre="+">+3.000</b><span class="es" lang="es">nubes en las que los dos algoritmos dan el mismo cierre</span><span class="en" lang="en">clouds on which both algorithms give the same hull</span></div>
+  </div>
+</section>
+
+<!-- ================================================================= -->
+<section class="vista" id="introduccion">
+<div class="contenido">
+<div class="cabecera">
+  <h2><span class="es" lang="es">Introducción</span><span class="en" lang="en">Introduction</span></h2>
+  <div class="entrada">
+
+<div class="es" lang="es">
+<p>
+Si clavamos unos cuantos clavos en un tablero y soltamos una goma elástica
+alrededor de todos, la goma se ajusta y se queda apoyada solo en los clavos de
+fuera [4]. La figura que dibuja es el <b>cierre convexo</b> (o envolvente
+convexa) de esos puntos: el polígono convexo más pequeño que los contiene a
+todos. Los clavos que tocan la goma son sus vértices. 
+</p>
+<p>
+Calcular el cierre convexo es uno de los problemas básicos de la geometría
+computacional. En esta página lo resolvemos con dos algoritmos distintos, el
+<b>incremental</b> y el de <b>divide y vencerás</b>, y los juntamos en una
+applet de SageMath que enseña el resultado de cada uno y también cómo llegan
+a él paso a paso. Los dos usan la misma herramienta: el signo del área signada
+de un triángulo <i>abc</i>, que dice si el punto <i>c</i> queda a la izquierda
+de la recta que va de <i>a</i> a <i>b</i> (área positiva), a la derecha
+(negativa) o sobre ella (cero) [6].
+</p>
+</div>
+<div class="en" lang="en">
+<p>
+If we hammer a few nails into a board and let a rubber band snap around all of
+them, the band tightens and rests only on the outer nails [4]. The shape it
+draws is the <b>convex hull</b> of those points: the smallest convex polygon
+that contains them all. The nails touching the band are its vertices. 
+</p>
+<p>
+Computing the convex hull is one of the basic problems of computational
+geometry. On this page we solve it with two different algorithms, the
+<b>incremental</b> one and the <b>divide-and-conquer</b> one, and we put them
+together in a SageMath applet that shows the result of each and also how they
+get there step by step. Both rely on the same tool: the sign of the signed
+area of a triangle <i>abc</i>, which tells whether point <i>c</i> lies to the
+left of the line from <i>a</i> to <i>b</i> (positive area), to the right
+(negative) or on it (zero) [6].
+</p>
+</div>
+
+</div>
+</div>
+<div class="conmutador" role="tablist" id="escena-alg">
+  <button type="button" role="tab" data-alg="inc" aria-selected="true"><span class="es" lang="es">Algoritmo incremental</span><span class="en" lang="en">Incremental algorithm</span></button>
+  <button type="button" role="tab" data-alg="dyv" aria-selected="false"><span class="es" lang="es">Algoritmo divide y vencerás</span><span class="en" lang="en">Divide-and-conquer algorithm</span></button>
+</div>
+<div class="escenario">
+  <div class="tarjeta reproductor">
+    <canvas id="escena" role="img" aria-label="Animación en perspectiva del algoritmo elegido: el cierre se construye paso a paso sobre una nube de puntos. Perspective animation of the selected algorithm: the hull is built step by step over a point cloud."></canvas>
+    <div class="pie-rep">
+      <div class="progreso"><i id="escena-progreso"></i></div>
+      <p class="pie" id="escena-pie"></p>
+      <div class="acciones">
+        <button type="button" class="boton chico" id="escena-pausa"></button>
+        <button type="button" class="boton chico" id="escena-nube"><span class="es" lang="es">Otra nube</span><span class="en" lang="en">New cloud</span></button>
+      </div>
+    </div>
+  </div>
+  <div>
+    <div class="panel-alg activa" data-alg="inc"><div class="es" lang="es"><p>
+El algoritmo incremental construye el cierre convexo punto a punto: se parte
+del cierre de unos pocos puntos y se va añadiendo el resto de la nube de uno en
+uno, actualizando el cierre cada vez. Es el esquema habitual de las
+construcciones incrementales de la geometría computacional [4, 5]: si ya
+conocemos el cierre de los <i>i</i>&minus;1 primeros puntos, el cierre de los
+<i>i</i> primeros se obtiene a partir de él añadiendo el punto
+<i>p<sub>i</sub></i>. Su versión con los puntos ordenados está muy
+emparentada con el Scan de Graham [4].
+</p>
+<p>El algoritmo sigue estos pasos:</p>
+<ol class="pasos">
+  <li><b>Ordenar</b> los puntos por su coordenada x (y, si empatan, por y) y
+      quitar los repetidos. Se hace una sola vez, al principio.</li>
+  <li><b>Empezar con un triángulo</b>: los dos primeros puntos y el primero que
+      no esté alineado con ellos. Un triángulo siempre es convexo, y se orienta
+      en sentido antihorario.</li>
+  <li><b>Añadir cada punto restante</b> <i>q</i>, en orden. Como los puntos están
+      ordenados, <i>q</i> queda a la derecha de todos los anteriores, así que
+      siempre está fuera del cierre actual y siempre pasa a ser vértice del
+      nuevo cierre (nunca hace falta comprobar si está dentro).</li>
+  <li><b>Actualizar el cierre</b>: desde <i>q</i> se trazan las dos rectas
+      tangentes al cierre anterior [5]. Los vértices que quedan entre las dos
+      tangentes, del lado que ve <i>q</i>, están ahora dentro del nuevo
+      cierre y se eliminan; <i>q</i> ocupa su lugar.</li>
+</ol></div><div class="en" lang="en"><p>
+The incremental algorithm builds the convex hull point by point: it starts
+from the hull of a few points and adds the rest of the cloud one at a time,
+updating the hull each time. This is the usual scheme of incremental
+constructions in computational geometry [4, 5]: if we already know the hull of
+the first <i>i</i>&minus;1 points, the hull of the first <i>i</i> is obtained
+from it by adding point <i>p<sub>i</sub></i>. Its version with sorted points
+is closely related to Graham's scan [4].
+</p>
+<p>The algorithm follows these steps:</p>
+<ol class="pasos">
+  <li><b>Sort</b> the points by their x coordinate (and by y when they tie) and
+      remove repeated ones. This is done only once, at the beginning.</li>
+  <li><b>Start with a triangle</b>: the first two points and the first one that
+      is not collinear with them. A triangle is always convex, and it is
+      oriented counterclockwise.</li>
+  <li><b>Add each remaining point</b> <i>q</i>, in order. Since the points are
+      sorted, <i>q</i> lies to the right of all the previous ones, so it is
+      always outside the current hull and always becomes a vertex of the new
+      hull (there is never any need to check whether it is inside).</li>
+  <li><b>Update the hull</b>: the two tangent lines from <i>q</i> to the
+      previous hull are drawn [5]. The vertices between the two tangents, on
+      the side that <i>q</i> sees, are now inside the new hull and are
+      removed; <i>q</i> takes their place.</li>
+</ol></div>
+<div class="es" lang="es"><details class="acordeon" open><summary>Las tangentes desde el punto nuevo</summary><div class="dentro"><p>
+Una arista del cierre es <b>visible</b> desde <i>q</i> cuando <i>q</i> queda a
+su derecha, algo que se decide con el signo del área signada del triángulo que
+forman la arista y <i>q</i> [4, 6]. Las aristas visibles forman una cadena
+seguida de vértices; los dos vértices que limitan esa cadena son los puntos de
+tangencia, y todos los vértices que quedan en el interior de la cadena
+desaparecen.
+</p>
+<p>
+La clave para que sea eficiente es dónde se empieza a buscar. El último punto
+añadido es siempre vértice del cierre (es el que está más a la derecha), así que
+la cadena visible pasa por él o es adyacente a él. Por eso basta con avanzar
+desde ese vértice, hacia un lado y hacia el otro, hasta que las aristas dejen
+de ser visibles. Recorrer todo el polígono para buscar las tangentes también
+funcionaría, pero costaría <i>O</i>(<i>n</i>) por punto.
+</p></div></details>
+<details class="acordeon"><summary>Complejidad</summary><div class="dentro"><p>
+La ordenación inicial cuesta <i>O</i>(<i>n</i> log <i>n</i>). Después, cada
+punto se añade con un número constante de comprobaciones más las que
+eliminan vértices; como un vértice, una vez eliminado, no vuelve a aparecer,
+en total se eliminan como mucho <i>n</i> vértices y todo el proceso de
+inserción cuesta <i>O</i>(<i>n</i>). El tiempo total es por tanto
+<b><i>O</i>(<i>n</i> log <i>n</i>)</b>, dominado por la ordenación [4, 5]. Sin
+ordenar los puntos previamente hay que comprobar si cada punto está dentro del
+cierre y buscar las tangentes en todo el polígono, y el coste sube a
+<i>O</i>(<i>n</i><sup>2</sup>) [5].
+</p></div></details>
+<details class="acordeon"><summary>Casos especiales</summary><div class="dentro"><ul>
+  <li><b>Puntos alineados.</b> Un punto que cae en mitad de una arista no es un
+      vértice. Por eso una arista también se considera visible cuando
+      <i>q</i> está justo sobre su recta (área signada igual a 0): así los
+      vértices intermedios se eliminan y el cierre no contiene puntos
+      alineados.</li>
+  <li><b>Triángulo inicial degenerado.</b> Si los tres primeros puntos están
+      alineados, no forman un triángulo. Se busca el primer punto que no esté
+      alineado con los dos primeros, y los anteriores quedan como un segmento
+      del que solo importan los extremos. Si todos los puntos están alineados,
+      el cierre es el segmento entre los dos extremos.</li>
+  <li><b>Puntos con la misma x.</b> Se ordenan también por y, de modo que cada
+      punto sigue siendo mayor que todos los anteriores y entra siempre como
+      vértice.</li>
+  <li><b>Puntos repetidos y nubes pequeñas.</b> Los repetidos se eliminan al
+      principio. Con uno o dos puntos distintos el cierre es el propio punto o
+      el segmento que los une.</li>
+</ul></div></details></div><div class="en" lang="en"><details class="acordeon" open><summary>The tangents from the new point</summary><div class="dentro"><p>
+An edge of the hull is <b>visible</b> from <i>q</i> when <i>q</i> lies to its
+right, which is decided by the sign of the signed area of the triangle formed
+by the edge and <i>q</i> [4, 6]. The visible edges form one continuous chain of
+vertices; the two vertices at the ends of that chain are the tangent points,
+and all the vertices inside the chain disappear.
+</p>
+<p>
+What makes it efficient is where the search starts. The last point added is
+always a vertex of the hull (it is the rightmost one), so the visible chain
+goes through it or is next to it. It is therefore enough to move from that
+vertex, one way and the other, until the edges stop being visible. Walking
+around the whole polygon to find the tangents would also work, but it would
+cost <i>O</i>(<i>n</i>) per point.
+</p></div></details>
+<details class="acordeon"><summary>Complexity</summary><div class="dentro"><p>
+The initial sort costs <i>O</i>(<i>n</i> log <i>n</i>). After that, each point
+is added with a constant number of checks plus those that remove vertices;
+since a vertex never comes back once removed, at most <i>n</i> vertices are
+removed in total and the whole insertion process costs <i>O</i>(<i>n</i>). The
+total time is therefore <b><i>O</i>(<i>n</i> log <i>n</i>)</b>, dominated by
+the sort [4, 5]. Without sorting the points first, we would have to check
+whether each point is inside the hull and look for the tangents around the
+whole polygon, and the cost would rise to <i>O</i>(<i>n</i><sup>2</sup>) [5].
+</p></div></details>
+<details class="acordeon"><summary>Special cases</summary><div class="dentro"><ul>
+  <li><b>Collinear points.</b> A point in the middle of an edge is not a
+      vertex. That is why an edge also counts as visible when <i>q</i> lies
+      exactly on its line (signed area equal to 0): the intermediate vertices
+      are removed and the hull contains no collinear points.</li>
+  <li><b>Degenerate starting triangle.</b> If the first three points are
+      collinear, they do not form a triangle. We look for the first point not
+      collinear with the first two, and the previous ones are left as a segment
+      of which only the endpoints matter. If all the points are collinear, the
+      hull is the segment between the two extremes.</li>
+  <li><b>Points with the same x.</b> They are also sorted by y, so each point is
+      still greater than all the previous ones and always enters as a
+      vertex.</li>
+  <li><b>Repeated points and small clouds.</b> Repeated points are removed at
+      the beginning. With one or two distinct points the hull is the point
+      itself or the segment joining them.</li>
+</ul></div></details></div></div>
+    <div class="panel-alg" data-alg="dyv"><div class="es" lang="es"><p>
+El algoritmo divide y vencerás para el cierre convexo fue propuesto por
+Preparata y Hong en 1977 [1]. Se basa en una idea sencilla: si partimos la
+nube de puntos en dos mitades, una a la izquierda y otra a la derecha, el cierre
+convexo de toda la nube se obtiene uniendo los cierres de las dos mitades.
+Cada mitad se resuelve aplicando la misma idea, hasta llegar a grupos tan
+pequeños (tres puntos o menos) que su cierre es inmediato.
+</p>
+<p>El algoritmo sigue cuatro pasos:</p>
+<ol class="pasos">
+  <li><b>Ordenar</b> los puntos por su coordenada x (y, si empatan, por y).
+      Se hace una sola vez, al principio.</li>
+  <li><b>Dividir</b> la nube en dos mitades de tamaño parecido: la izquierda
+      S<sub>I</sub> y la derecha S<sub>D</sub>. Como los puntos están
+      ordenados, las dos mitades quedan separadas y sus cierres no se cortan.</li>
+  <li><b>Resolver</b> recursivamente el cierre de cada mitad. Con tres puntos
+      o menos, el cierre se calcula directamente: un triángulo orientado en
+      sentido antihorario, un segmento o un punto.</li>
+  <li><b>Mezclar</b> los dos cierres, E<sub>I</sub> y E<sub>D</sub>, en uno solo.</li>
+</ol></div><div class="en" lang="en"><p>
+The divide-and-conquer algorithm for the convex hull was proposed by Preparata
+and Hong in 1977 [1]. It rests on a simple idea: if we split the point cloud
+into two halves, one on the left and one on the right, the convex hull of the
+whole cloud is obtained by joining the hulls of the two halves. Each half is
+solved with the same idea, until the groups are so small (three points or
+fewer) that their hull is immediate.
+</p>
+<p>The algorithm follows four steps:</p>
+<ol class="pasos">
+  <li><b>Sort</b> the points by their x coordinate (and by y when they tie).
+      This is done only once, at the beginning.</li>
+  <li><b>Divide</b> the cloud into two halves of similar size: the left one
+      S<sub>I</sub> and the right one S<sub>D</sub>. Since the points are
+      sorted, the two halves are separated and their hulls do not cross.</li>
+  <li><b>Solve</b> the hull of each half recursively. With three points or
+      fewer, the hull is computed directly: a triangle oriented
+      counterclockwise, a segment or a point.</li>
+  <li><b>Merge</b> the two hulls, E<sub>I</sub> and E<sub>D</sub>, into one.</li>
+</ol></div>
+<div class="es" lang="es"><details class="acordeon" open><summary>La mezcla: tangentes inferior y superior</summary><div class="dentro"><p>
+La clave del algoritmo está en la mezcla. Para unir los dos cierres se buscan
+las dos rectas que los tocan a ambos dejando todos los puntos al mismo lado:
+la <b>tangente inferior</b>, por debajo, y la <b>tangente superior</b>, por
+encima. Estas dos rectas son los "puentes" entre las dos envolventes.
+</p>
+<p>
+Para encontrar la tangente inferior se parte del punto más a la derecha de
+E<sub>I</sub> y del más a la izquierda de E<sub>D</sub>, y se van moviendo
+hacia abajo: el extremo izquierdo baja por E<sub>I</sub> y el derecho baja por
+E<sub>D</sub>, mientras algún vecino quede por debajo de la recta que los une.
+Para saber si un punto queda por encima o por debajo se usa el signo del área
+signada del triángulo que forma con la recta. Cuando ninguno de los dos puede
+moverse, la recta es tangente a los dos cierres. La tangente superior se
+calcula igual, subiendo en lugar de bajar.
+</p>
+<p>
+Con las dos tangentes, el cierre final se construye recorriendo en sentido
+antihorario la parte de E<sub>D</sub> que queda a la derecha de los puentes y
+la parte de E<sub>I</sub> que queda a la izquierda. Los vértices que quedan
+"dentro", entre las dos tangentes, desaparecen.
+</p></div></details>
+<details class="acordeon"><summary>Complejidad</summary><div class="dentro"><p>
+La ordenación inicial cuesta <i>O</i>(<i>n</i> log <i>n</i>). Después, cada nivel de la recursión
+divide el problema en dos mitades y las mezcla en tiempo lineal, porque cada
+tangente recorre como mucho los vértices de las dos envolventes. Esto da la
+recurrencia
+</p>
+<p class="formula"><i>T</i>(<i>n</i>) = 2 <i>T</i>(<i>n</i>/2) + <i>O</i>(<i>n</i>)</p>
+<p>
+cuya solución es <b><i>O</i>(<i>n</i> log <i>n</i>)</b> [1, 2]. Este tiempo es óptimo: calcular el
+cierre convexo es al menos tan difícil como ordenar números, porque si
+colocamos cada número x sobre la parábola y = x<sup>2</sup>, todos los puntos
+quedan en el cierre y recorrerlo los da ordenados. Por tanto, ningún algoritmo
+de cierre convexo puede ser, en general, más rápido que <i>O</i>(<i>n</i> log <i>n</i>) [2, 3].
+</p></div></details>
+<details class="acordeon"><summary>Casos especiales</summary><div class="dentro"><p>
+Una implementación correcta tiene que tratar varios casos que en el dibujo
+parecen pequeños detalles:
+</p>
+<ul>
+  <li><b>Puntos alineados.</b> Un punto que cae en mitad de una arista del
+      cierre no es un vértice. Por eso, cuando un vecino está justo sobre la
+      tangente, solo se avanza hacia él si está más afuera; si no, el algoritmo
+      podría quedarse en un punto intermedio o entrar en un bucle infinito.</li>
+  <li><b>Puntos con la misma x.</b> Se ordenan también por y, para que la
+      división en dos mitades sea siempre consistente.</li>
+  <li><b>Puntos repetidos y nubes pequeñas.</b> Los repetidos se eliminan al
+      principio. Una nube con uno o dos puntos distintos, o con todos los puntos
+      alineados, devuelve un punto o un segmento.</li>
+</ul>
+<p>
+La idea de Preparata y Hong no se limita al plano: en su artículo original la
+extienden a tres dimensiones, donde también consiguen un tiempo de
+<i>O</i>(<i>n</i> log <i>n</i>) [1].
+</p></div></details></div><div class="en" lang="en"><details class="acordeon" open><summary>The merge: lower and upper tangents</summary><div class="dentro"><p>
+The key to the algorithm is the merge. To join the two hulls we look for the
+two lines that touch both of them while leaving all the points on the same
+side: the <b>lower tangent</b>, underneath, and the <b>upper tangent</b>,
+above. These two lines are the "bridges" between the two hulls.
+</p>
+<p>
+To find the lower tangent we start from the rightmost point of E<sub>I</sub>
+and the leftmost point of E<sub>D</sub>, and move them downwards: the left end
+goes down along E<sub>I</sub> and the right end goes down along E<sub>D</sub>,
+as long as some neighbour lies below the line joining them. To know whether a
+point lies above or below, we use the sign of the signed area of the triangle
+it forms with the line. When neither end can move, the line is tangent to both
+hulls. The upper tangent is computed the same way, going up instead of down.
+</p>
+<p>
+With the two tangents, the final hull is built by walking counterclockwise
+along the part of E<sub>D</sub> to the right of the bridges and the part of
+E<sub>I</sub> to the left. The vertices left "inside", between the two
+tangents, disappear.
+</p></div></details>
+<details class="acordeon"><summary>Complexity</summary><div class="dentro"><p>
+The initial sort costs <i>O</i>(<i>n</i> log <i>n</i>). After that, each level
+of the recursion splits the problem into two halves and merges them in linear
+time, because each tangent visits at most the vertices of the two hulls. This
+gives the recurrence
+</p>
+<p class="formula"><i>T</i>(<i>n</i>) = 2 <i>T</i>(<i>n</i>/2) + <i>O</i>(<i>n</i>)</p>
+<p>
+whose solution is <b><i>O</i>(<i>n</i> log <i>n</i>)</b> [1, 2]. This time is
+optimal: computing the convex hull is at least as hard as sorting numbers,
+because if we place each number x on the parabola y = x<sup>2</sup>, all the
+points are on the hull and walking along it gives them in order. So no convex
+hull algorithm can, in general, be faster than
+<i>O</i>(<i>n</i> log <i>n</i>) [2, 3].
+</p></div></details>
+<details class="acordeon"><summary>Special cases</summary><div class="dentro"><p>
+A correct implementation has to deal with several cases that look like small
+details in the drawing:
+</p>
+<ul>
+  <li><b>Collinear points.</b> A point in the middle of an edge of the hull is
+      not a vertex. So, when a neighbour lies exactly on the tangent, we only
+      move towards it if it is further out; otherwise the algorithm could stop
+      at an intermediate point or enter an infinite loop.</li>
+  <li><b>Points with the same x.</b> They are also sorted by y, so that the
+      split into two halves is always consistent.</li>
+  <li><b>Repeated points and small clouds.</b> Repeated points are removed at
+      the beginning. A cloud with one or two distinct points, or with all its
+      points collinear, returns a point or a segment.</li>
+</ul>
+<p>
+Preparata and Hong's idea is not limited to the plane: in their original paper
+they extend it to three dimensions, where they also achieve
+<i>O</i>(<i>n</i> log <i>n</i>) time [1].
+</p></div></details></div></div>
+  </div>
+</div>
+<div class="banda-figura panel-alg activa" data-alg="inc"><figure class="tarjeta figura" data-pasos="inc">
+  <svg viewBox="0 0 600 360" role="img" aria-label="Paso a paso del algoritmo incremental / Step by step of the incremental algorithm"></svg>
+  <div class="mandos">
+    <button type="button" class="atras"><span class="es" lang="es">Anterior</span><span class="en" lang="en">Previous</span></button>
+    <button type="button" class="adelante"><span class="es" lang="es">Siguiente</span><span class="en" lang="en">Next</span></button>
+    <span class="cuenta" aria-live="polite"></span>
+  </div>
+  <p class="frase" aria-live="polite"></p>
+  <figcaption>
+    <span class="es" lang="es">El incremental sobre una nube de 10 puntos. Son los mismos pasos que calcula la applet.</span>
+    <span class="en" lang="en">The incremental algorithm on a cloud of 10 points. These are the same steps the applet computes.</span>
+  </figcaption>
+</figure>
+<div><div class="es" lang="es"><h3>Qué se ve en el paso a paso</h3><ul class="colores">
+  <li style="--c: var(--gris)">En <b>gris</b>, la nube completa de puntos.</li>
+  <li style="--c: var(--azul)">En <b>azul</b>, el cierre antes de añadir el punto.</li>
+  <li style="--c: var(--naranja)">En <b>naranja</b>, el punto que se añade en ese paso.</li>
+  <li style="--c: var(--rojo)">En <b>rojo</b>, las dos tangentes desde el punto nuevo.</li>
+  <li style="--c: var(--verde)">En <b>verde</b>, el cierre resultante. Los vértices azules que no
+      aparecen en el verde son los que han quedado tapados.</li>
+</ul></div><div class="en" lang="en"><h3>What the step-by-step view shows</h3><ul class="colores">
+  <li style="--c: var(--gris)">In <b>grey</b>, the whole point cloud.</li>
+  <li style="--c: var(--azul)">In <b>blue</b>, the hull before adding the point.</li>
+  <li style="--c: var(--naranja)">In <b>orange</b>, the point added in that step.</li>
+  <li style="--c: var(--rojo)">In <b>red</b>, the two tangents from the new point.</li>
+  <li style="--c: var(--verde)">In <b>green</b>, the resulting hull. The blue vertices missing from
+      the green one are those that have been covered.</li>
+</ul></div></div></div>
+<div class="banda-figura panel-alg" data-alg="dyv"><figure class="tarjeta figura" data-pasos="dyv">
+  <svg viewBox="0 0 600 360" role="img" aria-label="Paso a paso del algoritmo divide y vencerás / Step by step of the divide-and-conquer algorithm"></svg>
+  <div class="mandos">
+    <button type="button" class="atras"><span class="es" lang="es">Anterior</span><span class="en" lang="en">Previous</span></button>
+    <button type="button" class="adelante"><span class="es" lang="es">Siguiente</span><span class="en" lang="en">Next</span></button>
+    <span class="cuenta" aria-live="polite"></span>
+  </div>
+  <p class="frase" aria-live="polite"></p>
+  <figcaption>
+    <span class="es" lang="es">Divide y vencerás sobre la misma nube: primero los casos base y después las mezclas.</span>
+    <span class="en" lang="en">Divide and conquer on the same cloud: first the base cases and then the merges.</span>
+  </figcaption>
+</figure>
+<div><div class="es" lang="es"><h3>Qué se ve en el paso a paso</h3><ul class="colores">
+  <li style="--c: var(--gris)">En <b>gris</b>, la nube completa de puntos.</li>
+  <li style="--c: var(--verde)">En los <b>casos base</b>, el cierre de cada grupo de tres puntos o menos,
+      en <b>verde</b>.</li>
+  <li style="--c: var(--azul)">En cada <b>mezcla</b>, las dos envolventes que se van a unir en
+      <b>azul</b>, los dos puentes (tangentes inferior y superior) en
+      <b>rojo</b>, y la envolvente resultante en <b>verde</b>.</li>
+</ul></div><div class="en" lang="en"><h3>What the step-by-step view shows</h3><ul class="colores">
+  <li style="--c: var(--gris)">In <b>grey</b>, the whole point cloud.</li>
+  <li style="--c: var(--verde)">In the <b>base cases</b>, the hull of each group of three points or
+      fewer, in <b>green</b>.</li>
+  <li style="--c: var(--azul)">In each <b>merge</b>, the two hulls to be joined in <b>blue</b>, the
+      two bridges (lower and upper tangents) in <b>red</b>, and the resulting
+      hull in <b>green</b>.</li>
+</ul></div></div></div>
+</div>
+</section>
+
+<!-- ================================================================= -->
+<section class="vista" id="instrucciones">
+<div class="contenido">
+<div class="cabecera">
+  <h2><span class="es" lang="es">Instrucciones</span><span class="en" lang="en">Instructions</span></h2>
+</div>
+<div class="guia">
+<div>
+<div class="es" lang="es"><ol>
+  <li>Elige la <b>nube de puntos</b>. <i>Aleatoria</i> reparte los puntos al
+      azar; <i>En círculo</i> los pone sobre una curva cerrada, de modo que
+      casi todos son vértices; <i>En rejilla</i> usa una cuadrícula pequeña,
+      donde salen muchos puntos alineados y repetidos. Con el <b>número de
+      puntos</b> y la <b>semilla</b> se cambia de nube, y el dibujo la enseña
+      al momento.</li>
+  <li>Con <i>A mano</i> la nube se dibuja: un clic en el dibujo pone un punto,
+      arrastrándolo se mueve y con doble clic se quita. También se pueden
+      escribir con el formato <code>[[0, 0], [6, 1], [3, 2]]</code>; se admiten
+      enteros, fracciones como <code>1/3</code> y decimales.</li>
+  <li>Pulsa <b>Lanzar applet interactiva ahora</b>. SageMath calcula el cierre
+      con los dos algoritmos y guarda todos sus pasos. Se ejecuta en el
+      servidor de SageMathCell, así que hace falta conexión a internet y la
+      primera vez tarda unos segundos. Si después cambias la nube, hay que
+      volver a pulsar el botón.</li>
+  <li>Elige el <b>algoritmo</b> que quieres ver: incremental, divide y vencerás
+      o <i>Comparar los dos</i>, que los dibuja uno al lado del otro y
+      comprueba que dan el mismo cierre.</li>
+  <li>Usa el <b>reproductor</b>: reproducir o pausar, paso anterior y
+      siguiente, ir al principio o al final, la barra para saltar a cualquier
+      paso y la velocidad. Con el dibujo seleccionado también funcionan las
+      flechas del teclado y la barra espaciadora. Debajo del dibujo, una frase
+      explica lo que se ha hecho en cada paso.</li>
+  <li>Bajo la applet aparecen los <b>resultados</b>: cuántos puntos distintos
+      hay, los vértices del cierre, y los pasos y el tiempo que ha necesitado
+      cada algoritmo en SageMath.</li>
+</ol>
+<p class="pruebas">
+Algunas pruebas interesantes: la nube en rejilla, para ver cómo se tratan los
+puntos alineados; la nube en círculo, donde casi ningún punto queda dentro; y
+puntos a mano todos en línea, como <code>[[0, 0], [1, 1], [2, 2], [3, 3]]</code>,
+cuyo cierre es solo un segmento.
+</p>
+</div><div class="en" lang="en"><ol>
+  <li>Choose the <b>point cloud</b>. <i>Random</i> scatters the points at
+      random; <i>On a circle</i> places them on a closed curve, so almost all
+      of them are vertices; <i>On a grid</i> uses a small grid, which gives
+      many collinear and repeated points. The <b>number of points</b> and the
+      <b>seed</b> change the cloud, and the drawing shows it at once.</li>
+  <li>With <i>By hand</i> you draw the cloud: a click on the drawing places a
+      point, dragging moves it and a double-click removes it. You can also
+      type the points in the format <code>[[0, 0], [6, 1], [3, 2]]</code>;
+      integers, fractions such as <code>1/3</code> and decimals are
+      accepted.</li>
+  <li>Press <b>Launch interactive applet now</b>. SageMath computes the hull
+      with both algorithms and records all their steps. It runs on the
+      SageMathCell server, so an internet connection is needed and the first
+      time takes a few seconds. If you change the cloud afterwards, press the
+      button again.</li>
+  <li>Choose the <b>algorithm</b> you want to watch: incremental, divide and
+      conquer, or <i>Compare both</i>, which draws them side by side and checks
+      that they give the same hull.</li>
+  <li>Use the <b>player</b>: play or pause, previous and next step, jump to the
+      start or the end, the bar to go to any step, and the speed. With the
+      drawing selected, the arrow keys and the space bar also work. Under the
+      drawing, a sentence explains what has been done in each step.</li>
+  <li>The <b>results</b> appear below the applet: how many distinct points
+      there are, the hull vertices, and the steps and time each algorithm
+      needed in SageMath.</li>
+</ol>
+<p class="pruebas">
+Some things worth trying: the grid cloud, to see how collinear points are
+handled; the circle cloud, where almost no point is left inside; and points by
+hand all on one line, such as <code>[[0, 0], [1, 1], [2, 2], [3, 3]]</code>,
+whose hull is just a segment.
+</p>
+</div>
+<div class="acciones" style="margin: 1.5rem 0 0 1.3rem">
+  <a class="boton lleno" href="#applet"><span class="es" lang="es">Ir a la applet</span><span class="en" lang="en">Go to the applet</span></a>
+</div>
+</div>
+<div class="esquema" aria-hidden="true">
+  <div class="cromo"><i></i><i></i><i></i><span class="es">Los controles de la applet</span><span class="en">The applet controls</span></div>
+  <div class="cuerpo">
+  <div class="control" data-para="1"><span><span class="es">Nube de puntos</span><span class="en">Point cloud</span></span><span class="op"><i><span class="es">Aleatoria</span><span class="en">Random</span></i><i><span class="es">En círculo</span><span class="en">On a circle</span></i><i><span class="es">En rejilla</span><span class="en">On a grid</span></i><i><span class="es">A mano</span><span class="en">By hand</span></i></span></div>
+  <div class="control" data-para="1"><span><span class="es">Número de puntos</span><span class="en">Number of points</span></span><span class="des" style="--p: 26%"></span></div>
+  <div class="control" data-para="1"><span><span class="es">Semilla</span><span class="en">Seed</span></span><span class="des" style="--p: 0%"></span></div>
+  <div class="control" data-para="2"><span><span class="es">A mano</span><span class="en">By hand</span></span><span class="caja">[[0, 0], [6, 1], [3, 2], [8, 5]]</span></div>
+  <span class="lanzar" data-para="3"><span class="es">Lanzar applet interactiva ahora</span><span class="en">Launch interactive applet now</span></span>
+  <div class="control" data-para="4"><span><span class="es">Algoritmo</span><span class="en">Algorithm</span></span><span class="op"><i>Incremental</i><i><span class="es">Divide y vencerás</span><span class="en">Divide and conquer</span></i><i><span class="es">Comparar los dos</span><span class="en">Compare both</span></i></span></div>
+  <div class="control" data-para="5"><span><span class="es">Reproductor</span><span class="en">Player</span></span><span class="des" style="--p: 40%"></span></div>
+  <div class="control" data-para="5"><span><span class="es">Velocidad</span><span class="en">Speed</span></span><span class="op"><i>1×</i><i>0,5×</i><i>2×</i><i>4×</i></span></div>
+  <div class="control" data-para="6"><span><span class="es">Resultados</span><span class="en">Results</span></span><span class="op"><i><span class="es">vértices</span><span class="en">vertices</span></i><i><span class="es">pasos</span><span class="en">steps</span></i><i><span class="es">tiempo</span><span class="en">time</span></i></span></div>
+  </div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- ================================================================= -->
+<section class="vista" id="applet">
+<div class="contenido">
+<div class="cabecera">
+  <h2>Applet</h2>
+  <div class="entrada">
+    <p class="es" lang="es">Elige una nube de puntos o dibújala, lanza la applet y SageMath calculará su cierre convexo con los dos algoritmos. Después, el reproductor enseña cada paso.</p>
+    <p class="en" lang="en">Choose a point cloud or draw one, launch the applet and SageMath will compute its convex hull with both algorithms. The player then shows every step.</p>
+  </div>
+</div>
+<p class="aviso es" lang="es">No se ha podido cargar SageMathCell. La applet necesita conexión a internet: comprueba la conexión y recarga la página.</p>
+<p class="aviso en" lang="en">SageMathCell could not be loaded. The applet needs an internet connection: check it and reload the page.</p>
+
+<div class="lab">
+  <aside class="tarjeta lab-mandos">
+    <h3><span class="es" lang="es">Nube de puntos</span><span class="en" lang="en">Point cloud</span></h3>
+    <div class="fichas" id="lab-tipo" role="group">
+      <button type="button" data-tipo="aleatoria" aria-pressed="true"><span class="es" lang="es">Aleatoria</span><span class="en" lang="en">Random</span></button>
+      <button type="button" data-tipo="circulo" aria-pressed="false"><span class="es" lang="es">En círculo</span><span class="en" lang="en">On a circle</span></button>
+      <button type="button" data-tipo="rejilla" aria-pressed="false"><span class="es" lang="es">En rejilla</span><span class="en" lang="en">On a grid</span></button>
+      <button type="button" data-tipo="mano" aria-pressed="false"><span class="es" lang="es">A mano</span><span class="en" lang="en">By hand</span></button>
+    </div>
+    <div id="lab-auto">
+      <label class="campo"><span><span class="es" lang="es">Número de puntos</span><span class="en" lang="en">Number of points</span><output id="lab-n-valor">18</output></span>
+        <input type="range" id="lab-n" min="3" max="60" value="18"></label>
+      <label class="campo"><span><span class="es" lang="es">Semilla</span><span class="en" lang="en">Seed</span><output id="lab-semilla-valor">1</output></span>
+        <input type="range" id="lab-semilla" min="1" max="50" value="1"></label>
+      <button type="button" class="boton chico" id="lab-dado"><span class="es" lang="es">Otra nube al azar</span><span class="en" lang="en">Another random cloud</span></button>
+    </div>
+    <div id="lab-mano" hidden>
+      <p class="pista es" lang="es">Haz clic en el dibujo para poner un punto, arrástralo para moverlo y haz doble clic para quitarlo. También puedes escribirlos:</p>
+      <p class="pista en" lang="en">Click the drawing to place a point, drag it to move it and double-click to remove it. You can also type them:</p>
+      <textarea id="lab-texto" rows="4" spellcheck="false" aria-label="Puntos a mano / Points by hand"></textarea>
+      <button type="button" class="boton chico" id="lab-vaciar"><span class="es" lang="es">Quitar todos</span><span class="en" lang="en">Remove all</span></button>
+    </div>
+    <div class="compute">
+<script type="text/x-sage" id="sage-es">
+# =====================================================================
+# CIERRE CONVEXO - ALGORITMOS INCREMENTAL Y DIVIDE Y VENCERÁS
+# Proyecto Final 5 - Geometría Computacional (iMAT, curso 2026-2027)
+# Autoras: Sofía Sánchez Guillán (incremental),
+#          Jimena Zubizarreta Gómez (divide y vencerás),
+#          Pilar Pérez Hernández (applet y web)
+#
+# Funciones que usa la applet:
+#   cierreIncremental(P), cierreDyV(P)  -> vértices del cierre en sentido antihorario,
+#                                          empezando por el menor punto (x, y)
+#   pasosIncremental(P), pasosDyV(P)    -> lista de pasos (formato del documento del grupo)
+#   dibujarPaso(P, paso)                -> gráfico de Sage de un paso
+# P es una lista de puntos [[x, y], ...]. No necesita load(): todo está aquí.
+# =====================================================================
+
+
+# ---------------------------------------------------------------------
+# Funciones auxiliares (prácticas 1 y 2), comunes a los dos algoritmos
+# ---------------------------------------------------------------------
+
+def areaSignada(a, b, c):
+    # Área signada del triángulo abc (>0: c a la izquierda de a->b, <0: a la derecha, 0: alineados)
+    return ((b[0]-a[0])*(c[1]-a[1]) - (b[1]-a[1])*(c[0]-a[0]))/2
+
+def ordenXY(P):
+    # Ordena los puntos por x y, si empatan, por y
+    return sorted(P, key= lambda x: [x[0], x[1]])
+
+def quitarDuplicados(P):
+    # Devuelve P sin puntos repetidos
+    P2 = []
+    for p in P:
+        P2.append(tuple(p))
+    P2 = set(P2)
+    resultado = []
+    for p2 in P2:
+        resultado.append(list(p2))
+    return resultado
+       
+def enSegmento(p, s):
+    # Devuelve True si p está sobre el segmento s
+    if areaSignada(s[0], s[1], p) == 0:
+        x_min = min(s[0][0], s[1][0])
+        x_max = max(s[0][0], s[1][0])
+        y_min = min(s[0][1], s[1][1])
+        y_max = max(s[0][1], s[1][1])
+        if x_min <= p[0] <= x_max and y_min <= p[1] <= y_max:
+            return True
+        else:
+            return False
+    else:
+        return False
+
+def masDerecha(P):
+    # Índice del punto con mayor (x, y)
+    return max(range(len(P)), key = lambda i: P[i])
+
+def masIzquierda(P):
+    # Índice del punto con menor (x, y)
+    return min(range(len(P)), key = lambda i: P[i])
+
+# =====================================================================
+# ALGORITMO INCREMENTAL (Sofía)
+#
+# Idea: con los puntos ordenados por (x, y), cada punto nuevo q está a la
+# derecha de todos los anteriores, así que siempre es vértice del nuevo
+# cierre. Solo hay que quitar los vértices que q "tapa", que son los
+# vecinos del último punto añadido: se avanza desde ahí (nunca se recorre
+# todo el polígono), por eso el coste total es O(n) tras ordenar: O(n log n).
+# =====================================================================
+
+# ---------------------------------------------------------------------
+# El cierre se guarda como lista doblemente enlazada: sig[v] es el vértice que
+# sigue a v en sentido antihorario y ant[v] el que lo precede (v es una tupla).
+# Así quitar vértices tapados y enlazar el punto nuevo cuesta O(1) por vértice.
+# ---------------------------------------------------------------------
+def inicio(P):
+    # Construye el triángulo con el que empieza el algoritmo
+    # P ordenado, sin repetidos y con al menos 3 puntos
+    # Devuelve (T,k); T = triángulo inicial en sentido antihorario, con el último punto añadido (P[k]) al final de la lista
+    # Si todos son colineales devuelve (None, None)
+    # k es la posición del primer punto que NO está sobre la recta que pasa por P[0] y P[1]
+    # Es decir: P[0], P[1], ..., P[k-1] están todos sobre esa recta, y P[k] ya se sale
+    k = 2
+    while k < len(P) and areaSignada(P[0], P[1], P[k]) == 0:
+        k += 1
+    if k == len(P):
+        return None, None
+    a, b, c = P[0], P[k-1], P[k]  # a y b: extremos del tramo alineado
+    if areaSignada(a,b,c) > 0:
+        return [a,b,c], k
+    else:
+        return [b,a,c], k # así (b,a,c) es antihorario y c queda el último
+
+
+
+def enlazar(T):
+    # Convierte el triángulo inicial (una lista) en la estructura de "cadena"
+    # Para cada vértice, quién va después y quién va antes
+    # Lista de vértices (antihorario) -> diccionarios sig y ant
+    sig, ant = {}, {}
+    for i in range(len(T)):
+        # una lista no puede ser clave de un diccionario. Una tupla sí
+        sig[tuple(T[i])] = tuple(T[(i+1)%len(T)])
+        ant[tuple(T[i])] = tuple(T[i-1])
+    return sig, ant
+
+
+
+def recorrerCierre(sig,v):
+    # Hace el camino inverso de enlazar: convierte la cadena sig otra vez en una lista de vértices
+    # empezando por el que le decimos y dando una vuelta completa en antihorario
+    # sig es el diccionario que dice quién va después de cada vértice en antihorario
+    # v es el vértice por el que se empieza a recorrer el cierre
+    # Vértices del cierre en antihorario, empezando por v
+    resultado = [list(v)]
+    w = sig[v]
+    while w != v:
+        resultado.append(list(w))
+        w = sig[w]
+    return resultado
+
+
+# ---------------------------------------------------------------------
+# Añadir un punto
+# ---------------------------------------------------------------------
+def anadirPunto(sig, ant, ultimo, q):
+    # sig, ant: cierre actual
+    # ultimo: último punto añadido (tupla), que es vértice
+    # q: tupla del punto nuevo, a la derecha de todos los anteriores (orden (x,y))
+    # Modifica sig y ant dejando el nuevo cierre
+    # Devuelve [u,w]: los vértices donde tocan las tangentes desde q (u: antes de q en antihorario; w: después de q)
+    # Una arista a->b es "visible" desde q si q no queda a su izquierda
+    # (area <= 0; con area = 0 también se quita, para que no queden vértices alineados).
+
+    w = ultimo  # hacia delante (hacia arriba) desde el último
+    while areaSignada(w, sig[w], q) <= 0:
+        w = sig[w]
+
+    u = ultimo # hacia atrás (hacia abajo) desde el último
+    while areaSignada(ant[u], u, q) <= 0:
+        u = ant[u]
+    # los vértices entre u y w (en antihorario) quedan dentro: se saltan
+    sig[u] = q
+    ant[q] = u
+    sig[q] = w
+    ant[w] = q
+    return [u,w] # los vértices donde tocan las dos tangentes desde q
+
+
+# ---------------------------------------------------------------------
+# Algoritmo y funciones principales
+# ---------------------------------------------------------------------
+def incremental(P, pasos=None):
+    # Calcula el cierre añadiendo los puntos de uno en uno
+    # P son los puntos de la nube que llegan ya ordenados por (x,y) y sin repetidos (lo hace cierreIncremental)
+    # Así cada punto nuevo queda a la derecha de todos los anteriores y siempre es vértice
+    # pasos (opcional) es una lista vacía donde se va apuntando cada paso para dibujarlo
+    # Si vale None, solo se calcula el cierre
+    # Devuelve los vértices del cierre en antihorario empezando por el último punto añadido
+
+    # CASO 1: con 0, 1 o 2 puntos no hay triángulo: el cierre son los propios puntos
+    if len(P) <= 2:
+        if pasos is not None:
+            pasos.append({
+                "cierres": [],
+                "nuevo": None,
+                "segmentos": [],
+                "resultado": [list(p) for p in P],
+                "texto": "Solo hay " + str(len(P)) + " punto(s) distinto(s): ese es el cierre"
+            })
+        return [list(p) for p in P]
+
+    # CASO 2: busca el triángulo inicial (k = posición del tercer vértice en P)
+    T, k = inicio(P)
+
+    # CASO 3: todos los puntos alineados
+    # El cierre es solo el segmento entre los dos extremos: el menor y el mayor
+    if T is None:
+        E = [list(P[0]), list(P[-1])]
+        if pasos is not None:
+            pasos.append({
+                "cierres": [],
+                "nuevo": None,
+                "segmentos": [],
+                "resultado": E,
+                "texto": "Todos los puntos están alineados: el cierre es el segmento entre los extremos"
+            })
+        return E
+
+    # CASO GENERAL: prepara el cierre inicial
+    # El cierre se guarda como cadena: sig[v] = siguiente vértice, ant[v] = anterior
+    sig, ant = enlazar(T)
+    ultimo = tuple(T[-1]) # Último punto añadido: siempre es vértice, de aquí se buscan las tangentes
+    if pasos is not None:
+        pasos.append({
+            "cierres": [],
+            "nuevo": None,
+            "segmentos": [],
+            "resultado": recorrerCierre(sig, ultimo),
+            "texto": "Empiezo con el triángulo de " + str(P[0]) + ", " + str(P[k-1]) +" y " + str(P[k])
+        })
+
+    # Añade el resto de puntos en orden
+    # P[0..k] ya están usados (en el triángulo o descartados por estar en mitad de un tramo alineado), así que empiezo en k+1
+    for i in range(k+1, len(P)):
+        q = tuple(P[i])     # Punto nuevo (es una tupla para poder usarlo como clave de sig y ant)
+        if pasos is not None:
+            antes = recorrerCierre(sig, ultimo)
+        u, w = anadirPunto(sig, ant, ultimo, q) # Busca tangentes, quita vértices tapados y enlaza q
+        ultimo = q
+        if pasos is not None:
+            R = recorrerCierre(sig, ultimo) # Cierre después de añadir q
+            pasos.append({
+                "cierres": [antes], # Cierre anterior
+                "nuevo": list(q), # Punto que se añade
+                "segmentos": [[list(u), list(q)], [list(q), list(w)]], # Las dos tangentes
+                "resultado": R,
+                "texto": "Añado " + str(list(q)) + "; tangentes en " + str(list(u)) + " y " + str(list(w))
+                + "; el cierre tiene ahora " + str(len(R)) + " vértices"
+            })
+    # Al terminar la cadena, sig contiene el cierre final: la recorro para convertirla en una lista de vértices en antihorario
+    return recorrerCierre(sig, ultimo)
+
+
+
+def cierreIncremental(P):
+    # Cierre convexo de P por el algoritmo incremental, empezando por el menor punto (x,y)
+    P = quitarDuplicados(P)
+
+    if len(P) == 0:
+        return [] # Nube vacía: no hay cierre
+
+    P = ordenXY(P)
+    E = incremental(P) # Calcula el cierre con P ya ordenado y sin repetidos
+    i = masIzquierda(E) # E sale empezando por el último punto añadido
+
+    return E[i:] + E[:i] # Pide empezar por el menor (x,y), así que giro la lista
+
+
+def pasosIncremental(P):
+    # Lista de pasos del algoritmo para dibujarlos en la applet
+    # Hace lo mismo que cierreIncremental, pero apuntando cada paso
+    P = quitarDuplicados(P)
+    if len(P) == 0:
+        return []
+    P = ordenXY(P)
+    pasos = []
+    E = incremental(P, pasos) # Incremental va rellenando 'pasos'
+    # El último paso debe ser igual que la salida de cierreIncremental, es decir, empezando por el menor punto: giro su resultado igual que allí.
+    i = masIzquierda(E)
+    pasos[-1]["resultado"] = E[i:] + E[:i]
+    return pasos
+
+
+# =====================================================================
+# ALGORITMO DIVIDE Y VENCERÁS (Zubi)
+# =====================================================================
+
+# ---------------------------------------------------------------------
+# Caso base
+# ---------------------------------------------------------------------
+
+def casoBase(P):
+    # Cierre de 1, 2 o 3 puntos en sentido antihorario (si son colineales, solo los extremos)
+    if len(P) == 1 or len(P) == 2:
+        return P
+    s = areaSignada(P[0], P[1], P[2])
+    if s > 0:
+        return P
+    elif s == 0:
+        # puntos colineales -> devolvemos solo los dos extremos
+        ordenado = ordenXY(P)
+        return [ordenado[0], ordenado[-1]]
+    else:
+        return P[::-1]
+
+# ---------------------------------------------------------------------
+# Tangentes y mezcla
+# ---------------------------------------------------------------------
+
+def menorTangente(Ei, Ed):
+    # Índices [a, b] de la tangente inferior entre Ei y Ed
+    a = masDerecha(Ei)
+    b = masIzquierda(Ed)
+    a_ant = None
+    b_ant = None
+    while a != a_ant or b != b_ant:
+        a_ant = a
+        b_ant = b
+        # a baja por Ei mientras su vecino quede por debajo de la recta,
+        # o esté alineado y más afuera (a está entre el vecino y Ed[b])
+        while (areaSignada(Ei[a], Ed[b], Ei[a-1]) < 0 or
+               enSegmento(Ei[a], [Ei[a-1], Ed[b]])):
+            a = (a-1) % len(Ei)
+        # b sube por Ed con el mismo criterio
+        while (areaSignada(Ei[a], Ed[b], Ed[(b+1) % len(Ed)]) < 0 or
+               enSegmento(Ed[b], [Ed[(b+1) % len(Ed)], Ei[a]])):
+            b = (b+1) % len(Ed)
+    return [a, b]
+
+
+def mayorTangente(Ei, Ed):
+    # Índices [c, d] de la tangente superior entre Ei y Ed
+    a = masDerecha(Ei)
+    b = masIzquierda(Ed)
+    a_ant = None
+    b_ant = None
+    while a != a_ant or b != b_ant:
+        a_ant = a
+        b_ant = b
+        # a sube por Ei mientras su vecino quede por encima de la recta,
+        # o esté alineado y más afuera
+        while (areaSignada(Ei[a], Ed[b], Ei[(a+1) % len(Ei)]) > 0 or
+               enSegmento(Ei[a], [Ei[(a+1) % len(Ei)], Ed[b]])):
+            a = (a+1) % len(Ei)
+        # b baja por Ed con el mismo criterio
+        while (areaSignada(Ei[a], Ed[b], Ed[b-1]) > 0 or
+               enSegmento(Ed[b], [Ed[b-1], Ei[a]])):
+            b = (b-1) % len(Ed)
+    return [a, b]
+
+
+def recorrer(E, i , j):
+    # Puntos de E desde el índice i hasta el j, avanzando y dando la vuelta si hace falta
+    resultado = [E[i]]
+    k = i
+    while k != j:
+        k = (k+1)%len(E)
+        resultado.append(E[k])
+    return resultado
+
+
+def mezclar(Ei, Ed, pasos=None):
+    # Une Ei y Ed por sus dos tangentes; si se pasa 'pasos', apunta el paso
+    [a, b] = menorTangente(Ei, Ed)
+    [c, d] = mayorTangente(Ei, Ed)
+    poli1 = recorrer(Ed, b, d)
+    poli2 = recorrer(Ei, c, a)
+    E = poli2 + poli1
+    if pasos is not None:
+        pasos.append({
+            "cierres": [Ei, Ed],
+            "nuevo": None,
+            "segmentos": [[Ei[a], Ed[b]], [Ei[c], Ed[d]]],
+            "resultado": E,
+            "texto": "Mezclo " + str(len(Ei)) + " + " + str(len(Ed)) + " vértices: puente inferior "
+                     + str(Ei[a]) + "-" + str(Ed[b]) + ", puente superior "
+                     + str(Ei[c]) + "-" + str(Ed[d])
+        })
+    return E
+
+# ---------------------------------------------------------------------
+# Algoritmo recursivo y funciones principales
+# ---------------------------------------------------------------------
+
+def dyv(P, pasos=None):
+    # Divide y vencerás recursivo (P ordenado y sin repetidos); si se pasa 'pasos', los apunta
+    if len(P) <= 3:
+        E = casoBase(P)
+        if pasos is not None:
+            pasos.append({
+                "cierres": [],
+                "nuevo": None,
+                "segmentos": [],
+                "resultado": E,
+                "texto": "Caso base con " + str(len(P)) + " puntos"
+            })
+        return E
+    m = len(P)//2
+    P1, P2 = P[:m], P[m:]
+    EI = dyv(P1, pasos)
+    ED = dyv(P2, pasos)
+    return mezclar(EI, ED, pasos)
+   
+def cierreDyV(P):
+    # Cierre convexo de P por divide y vencerás, empezando por el menor punto (x, y)
+    P = quitarDuplicados(P)
+    if len(P) == 0:
+        return []
+    P = ordenXY(P)
+    E = dyv(P)
+    i = masIzquierda(E)
+    return E[i:] + E[:i]
+
+
+def pasosDyV(P):
+    # Lista de pasos del algoritmo para dibujarlos en la applet
+    P = quitarDuplicados(P)
+    if len(P) == 0:
+        return []
+    P = ordenXY(P)
+    pasos = []
+    E = dyv(P, pasos)
+    # el último paso, colocado como el resultado de cierreDyV (empieza por el menor punto)
+    i = masIzquierda(E)
+    pasos[-1]["resultado"] = E[i:] + E[:i]
+    return pasos
+
+# ---------------------------------------------------------------------
+# Dibujo de un paso (para la applet)
+# ---------------------------------------------------------------------
+def dibujarPaso(P, paso):
+    # Dibuja un paso: nube en gris, cierre anterior en azul, punto nuevo en naranja,
+    # tangentes en rojo y cierre resultante en verde
+    G = point2d(P, color="gray", size = 20) # La nube completa
+
+    for E in paso["cierres"]: # Cierre(s) de partida
+        G += line(E + [E[0]], color="blue", thickness=1.5)
+        G += point2d(E, color="blue", size=35)
+
+    for s in paso["segmentos"]: # Tangentes
+        G += line(s, color="red", thickness=2.5)
+
+    R = paso["resultado"] # Resultado del paso
+    if len(R) >= 3:
+        G += polygon2d(R, color="green", alpha=0.15)
+    G += line(R + [R[0]], color="green", thickness=1, linestyle="--")
+    G += point2d(R, color="green", size= 35)
+    if paso["nuevo"] is not None: # Punto que se añade
+        G += point2d([paso["nuevo"]], color="orange", size=80)
+    return G
+
+# =====================================================================
+# APPLET PARA LA WEB (Pilar)
+#
+# SageMath calcula aquí el cierre con los dos algoritmos y guarda todos los
+# pasos; la web los recibe y los dibuja con su reproductor. La web escribe
+# en la línea siguiente la nube que se ha elegido en los controles.
+# =====================================================================
+
+PUNTOS = [[0, 0], [6, 1], [3, 2], [8, 5], [2, 7], [5, 4], [1, 3]]
+
+import json
+import sage.version
+
+def aNumeros(x):
+    # Listas de racionales de Sage -> listas de números normales, para poder enviarlas
+    if isinstance(x, (list, tuple)):
+        return [aNumeros(y) for y in x]
+    return float(x)
+
+def textoIngles(paso, alg):
+    # La misma frase que escribe cada algoritmo en "texto", en inglés
+    R = paso["resultado"]
+    s = paso["segmentos"]
+    if paso["nuevo"] is not None:
+        return ("Add " + str(paso["nuevo"]) + "; tangents at " + str(s[0][0]) + " and " + str(s[1][1])
+                + "; the hull now has " + str(len(R)) + " vertices")
+    if len(paso["cierres"]) == 2:
+        return ("Merge " + str(len(paso["cierres"][0])) + " + " + str(len(paso["cierres"][1]))
+                + " vertices: lower bridge " + str(s[0][0]) + "-" + str(s[0][1])
+                + ", upper bridge " + str(s[1][0]) + "-" + str(s[1][1]))
+    if alg == "dyv":
+        return "Base case: hull of a group of at most 3 points"
+    if len(R) == 3:
+        return "Start with the triangle " + str(R[0]) + ", " + str(R[1]) + ", " + str(R[2])
+    return "No triangle to start with: the hull is " + str(R)
+
+def ejecutar(P, alg, cierre, pasos):
+    # Cierre, tiempo y lista de pasos de un algoritmo, preparados para enviarlos a la web
+    t = walltime()
+    E = cierre(P)
+    t = walltime(t)
+    S = []
+    for paso in pasos(P):
+        S.append({"cierres": aNumeros(paso["cierres"]),
+                  "nuevo": None if paso["nuevo"] is None else aNumeros(paso["nuevo"]),
+                  "segmentos": aNumeros(paso["segmentos"]),
+                  "resultado": aNumeros(paso["resultado"]),
+                  "es": paso["texto"],
+                  "en": textoIngles(paso, alg)})
+    return E, {"cierre": aNumeros(E), "vertices": str(E), "tiempo": float(t), "pasos": S}
+
+P = [[QQ(p[0]), QQ(p[1])] for p in PUNTOS]      # coordenadas exactas, aunque se escriban decimales
+E1, incremental = ejecutar(P, "inc", cierreIncremental, pasosIncremental)
+E2, dyv = ejecutar(P, "dyv", cierreDyV, pasosDyV)
+salida = {"puntos": aNumeros(ordenXY(quitarDuplicados(P))), "inc": incremental, "dyv": dyv,
+          "iguales": bool(E1 == E2), "sage": "SageMath " + str(sage.version.version)}
+print("<<<CIERRE" + json.dumps(salida) + "CIERRE>>>")
+</script>
+    </div>
+    <p class="estado" id="lab-estado" aria-live="polite"></p>
+  </aside>
+
+  <div class="tarjeta lab-escena" id="lab-escena" tabindex="0">
+    <div class="lab-cab">
+      <div class="fichas" id="lab-alg" role="group">
+        <button type="button" data-alg="inc" aria-pressed="true">Incremental</button>
+        <button type="button" data-alg="dyv" aria-pressed="false"><span class="es" lang="es">Divide y vencerás</span><span class="en" lang="en">Divide and conquer</span></button>
+        <button type="button" data-alg="cmp" aria-pressed="false"><span class="es" lang="es">Comparar los dos</span><span class="en" lang="en">Compare both</span></button>
+      </div>
+      <span class="sello" id="lab-sello"></span>
+    </div>
+    <div class="lab-lienzos" id="lab-lienzos">
+      <figure><figcaption></figcaption><svg viewBox="0 0 800 540" role="img" aria-label="Dibujo del paso actual / Drawing of the current step"></svg><p class="frase" aria-live="polite"></p></figure>
+      <figure hidden><figcaption></figcaption><svg viewBox="0 0 800 540" role="img" aria-label="Dibujo del paso actual / Drawing of the current step"></svg><p class="frase"></p></figure>
+    </div>
+    <div class="lab-rep" id="lab-rep">
+      <button type="button" data-ir-paso="inicio" aria-label="Primer paso / First step"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5l-9 7 9 7z"/></svg></button>
+      <button type="button" data-ir-paso="atras" aria-label="Paso anterior / Previous step"><svg viewBox="0 0 24 24"><path d="M16 5l-9 7 9 7z"/></svg></button>
+      <button type="button" class="principal" data-ir-paso="marcha" aria-label="Reproducir o pausar / Play or pause"><svg viewBox="0 0 24 24" class="i-play"><path d="M8 5l11 7-11 7z"/></svg><svg viewBox="0 0 24 24" class="i-pausa"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
+      <button type="button" data-ir-paso="adelante" aria-label="Paso siguiente / Next step"><svg viewBox="0 0 24 24"><path d="M8 5l9 7-9 7z"/></svg></button>
+      <button type="button" data-ir-paso="fin" aria-label="Último paso / Last step"><svg viewBox="0 0 24 24"><path d="M18 5v14M5 5l9 7-9 7z"/></svg></button>
+      <input type="range" id="lab-barra" min="0" max="0" value="0" aria-label="Paso / Step">
+      <span class="cuenta" id="lab-cuenta"></span>
+      <div class="fichas chicas" id="lab-vel" role="group" aria-label="Velocidad / Speed">
+        <button type="button" data-vel="0.5" aria-pressed="false">0,5×</button><button type="button" data-vel="1" aria-pressed="true">1×</button><button type="button" data-vel="2" aria-pressed="false">2×</button><button type="button" data-vel="4" aria-pressed="false">4×</button>
+      </div>
+    </div>
+    <ul class="lab-leyenda">
+      <li style="--c: var(--gris)"><span class="es" lang="es">punto pendiente</span><span class="en" lang="en">pending point</span></li>
+      <li style="--c: var(--tinta)"><span class="es" lang="es">punto ya tratado</span><span class="en" lang="en">processed point</span></li>
+      <li style="--c: var(--azul)"><span class="es" lang="es">cierre de partida</span><span class="en" lang="en">starting hull</span></li>
+      <li style="--c: var(--naranja)"><span class="es" lang="es">punto nuevo</span><span class="en" lang="en">new point</span></li>
+      <li style="--c: var(--rojo)"><span class="es" lang="es">tangentes o puentes</span><span class="en" lang="en">tangents or bridges</span></li>
+      <li style="--c: var(--verde)"><span class="es" lang="es">cierre resultante</span><span class="en" lang="en">resulting hull</span></li>
+    </ul>
+  </div>
+</div>
+
+<div class="lab-datos" id="lab-datos" hidden>
+  <div class="tarjeta inclina"><b id="dato-puntos"></b><span class="es" lang="es">puntos distintos</span><span class="en" lang="en">distinct points</span></div>
+  <div class="tarjeta inclina"><b id="dato-vertices"></b><span class="es" lang="es">vértices en el cierre</span><span class="en" lang="en">vertices on the hull</span></div>
+  <div class="tarjeta inclina"><b id="dato-inc"></b><span class="es" lang="es">incremental: pasos y tiempo en SageMath</span><span class="en" lang="en">incremental: steps and time in SageMath</span></div>
+  <div class="tarjeta inclina"><b id="dato-dyv"></b><span class="es" lang="es">divide y vencerás: pasos y tiempo en SageMath</span><span class="en" lang="en">divide and conquer: steps and time in SageMath</span></div>
+  <details class="acordeon lab-vertices"><summary><span class="es" lang="es">Vértices del cierre, en sentido antihorario desde el menor</span><span class="en" lang="en">Hull vertices, counterclockwise from the smallest</span></summary><div class="dentro"><code id="dato-lista"></code></div></details>
+</div>
+</div>
+</section>
+
+<script>window.CODIGO_SAGE = document.getElementById("sage-es").textContent;</script>
+
+<!-- ================================================================= -->
+<section class="vista" id="discusion">
+<div class="contenido">
+<div class="cabecera">
+  <h2><span class="es" lang="es">Discusión y aplicaciones reales</span><span class="en" lang="en">Discussion and real applications</span></h2>
+  <div class="entrada"><div class="es" lang="es"><p>
+Los dos algoritmos devuelven exactamente el mismo cierre: los vértices en
+sentido antihorario, empezando por el de menor x, sin puntos repetidos y sin
+puntos alineados en mitad de una arista. Lo hemos comprobado comparándolos
+entre sí y con un tercer algoritmo de referencia en varios miles de nubes,
+incluidas nubes con todos los puntos alineados, con muchos repetidos y con
+coordenadas fraccionarias. Aun así, llegan al resultado de formas muy
+distintas.
+</p></div><div class="en" lang="en"><p>
+The two algorithms return exactly the same hull: the vertices counterclockwise,
+starting from the one with the smallest x, with no repeated points and no
+collinear points in the middle of an edge. We have checked this by comparing
+them with each other and with a third reference algorithm on several thousand
+clouds, including clouds with all the points collinear, with many repeated
+points and with fractional coordinates. Even so, they reach the result in very
+different ways.
+</p></div></div>
+</div>
+<div class="conmutador" role="tablist">
+  <button type="button" role="tab" data-sub="comparacion"><span class="es" lang="es">Comparación</span><span class="en" lang="en">Comparison</span></button>
+  <button type="button" role="tab" data-sub="tiempos"><span class="es" lang="es">Tiempos</span><span class="en" lang="en">Running times</span></button>
+  <button type="button" role="tab" data-sub="mejoras"><span class="es" lang="es">Mejoras y limitaciones</span><span class="en" lang="en">Improvements and limitations</span></button>
+  <button type="button" role="tab" data-sub="aplicaciones"><span class="es" lang="es">Aplicaciones reales</span><span class="en" lang="en">Real applications</span></button>
+</div>
+<div class="sub" data-sub="comparacion">
+  <div class="tarjeta versus"><div class="es" lang="es"><div class="tabla">
+<table>
+  <thead>
+    <tr><th></th><th>Incremental</th><th>Divide y vencerás</th></tr>
+  </thead>
+  <tbody>
+    <tr><th>Idea</th><td>Añadir los puntos de uno en uno y arreglar el cierre cada vez.</td><td>Partir la nube en dos, resolver cada mitad y unir los dos cierres.</td></tr>
+    <tr><th>Cómo guarda el cierre</th><td>Lista doblemente enlazada: de cada vértice se sabe el siguiente y el anterior.</td><td>Listas de vértices en sentido antihorario.</td></tr>
+    <tr><th>Operación principal</th><td>Dos tangentes desde un punto a un polígono.</td><td>Dos tangentes comunes a dos polígonos (los puentes).</td></tr>
+    <tr><th>Lo más delicado</th><td>El triángulo inicial cuando los primeros puntos están alineados.</td><td>Los vecinos alineados con un puente y las envolventes de uno o dos vértices.</td></tr>
+    <tr><th>Coste</th><td>Ordenar, <i>O</i>(<i>n</i> log <i>n</i>), y después <i>O</i>(<i>n</i>).</td><td>Ordenar, <i>O</i>(<i>n</i> log <i>n</i>), y después <i>T</i>(<i>n</i>) = 2<i>T</i>(<i>n</i>/2) + <i>O</i>(<i>n</i>).</td></tr>
+  </tbody>
+</table>
+</div></div><div class="en" lang="en"><div class="tabla">
+<table>
+  <thead>
+    <tr><th></th><th>Incremental</th><th>Divide and conquer</th></tr>
+  </thead>
+  <tbody>
+    <tr><th>Idea</th><td>Add the points one at a time and fix the hull each time.</td><td>Split the cloud in two, solve each half and join the two hulls.</td></tr>
+    <tr><th>How the hull is stored</th><td>Doubly linked list: each vertex knows the next and the previous one.</td><td>Lists of vertices in counterclockwise order.</td></tr>
+    <tr><th>Main operation</th><td>Two tangents from a point to a polygon.</td><td>Two common tangents of two polygons (the bridges).</td></tr>
+    <tr><th>Trickiest part</th><td>The starting triangle when the first points are collinear.</td><td>Neighbours collinear with a bridge, and hulls with one or two vertices.</td></tr>
+    <tr><th>Cost</th><td>Sort, <i>O</i>(<i>n</i> log <i>n</i>), and then <i>O</i>(<i>n</i>).</td><td>Sort, <i>O</i>(<i>n</i> log <i>n</i>), and then <i>T</i>(<i>n</i>) = 2<i>T</i>(<i>n</i>/2) + <i>O</i>(<i>n</i>).</td></tr>
+  </tbody>
+</table>
+</div></div></div>
+</div>
+<div class="sub dos" data-sub="tiempos">
+  <div><div class="es" lang="es"><h3>Tiempos</h3>
+<p>
+Los dos son <i>O</i>(<i>n</i> log <i>n</i>), pero no tardan lo mismo. Hemos
+medido las dos funciones en SageMath 10.5 con nubes aleatorias de coordenadas
+enteras (mediana de cinco ejecuciones; los valores cambian de un ordenador a
+otro):
+</p>
+<div class="tabla">
+<table>
+  <thead>
+    <tr><th class="num">Puntos</th><th class="num">Incremental</th><th class="num">Divide y vencerás</th></tr>
+  </thead>
+  <tbody>
+    <tr><td class="num">1.000</td><td class="num">0,004 s</td><td class="num">0,015 s</td></tr>
+    <tr><td class="num">10.000</td><td class="num">0,044 s</td><td class="num">0,148 s</td></tr>
+    <tr><td class="num">100.000</td><td class="num">0,74 s</td><td class="num">1,36 s</td></tr>
+  </tbody>
+</table>
+</div>
+<p>
+El incremental sale entre dos y cuatro veces más rápido. Tiene sentido: después
+de ordenar hace una sola pasada por los puntos y cada vértice se elimina como
+mucho una vez. Divide y vencerás hace trabajo en todos los niveles de la
+recursión: parte las listas, mezcla envolventes y vuelve a construir una lista
+nueva en cada mezcla. Con cien veces más puntos, los dos tardan unas cien o
+doscientas veces más, que es lo que se espera de un coste
+<i>O</i>(<i>n</i> log <i>n</i>).
+</p>
+
+</div><div class="en" lang="en"><h3>Running times</h3>
+<p>
+Both are <i>O</i>(<i>n</i> log <i>n</i>), but they do not take the same time.
+We measured the two functions in SageMath 10.5 on random clouds with integer
+coordinates (median of five runs; the values change from one computer to
+another):
+</p>
+<div class="tabla">
+<table>
+  <thead>
+    <tr><th class="num">Points</th><th class="num">Incremental</th><th class="num">Divide and conquer</th></tr>
+  </thead>
+  <tbody>
+    <tr><td class="num">1,000</td><td class="num">0.004 s</td><td class="num">0.015 s</td></tr>
+    <tr><td class="num">10,000</td><td class="num">0.044 s</td><td class="num">0.148 s</td></tr>
+    <tr><td class="num">100,000</td><td class="num">0.74 s</td><td class="num">1.36 s</td></tr>
+  </tbody>
+</table>
+</div>
+<p>
+The incremental algorithm is between two and four times faster. This makes
+sense: after sorting, it goes through the points only once and each vertex is
+removed at most once. Divide and conquer does work at every level of the
+recursion: it splits the lists, merges hulls and builds a new list in each
+merge. With a hundred times more points, both take about one or two hundred
+times longer, which is what an <i>O</i>(<i>n</i> log <i>n</i>) cost predicts.
+</p>
+
+</div></div>
+  <div class="tarjeta">
+    <div class="clave"><span><i style="background: var(--azul)"></i>Incremental</span><span><i style="background: var(--cian)"></i><span class="es" lang="es">Divide y vencerás</span><span class="en" lang="en">Divide and conquer</span></span><span class="es" lang="es">Escala logarítmica</span><span class="en" lang="en">Logarithmic scale</span></div>
+    <div class="barras" id="barras">
+      <div class="grupo"><span class="n"><span class="es">1.000</span><span class="en">1,000</span></span><div class="b" data-v="0.004"><span><span class="es">0,004 s</span><span class="en">0.004 s</span></span></div><div class="b dv" data-v="0.015"><span><span class="es">0,015 s</span><span class="en">0.015 s</span></span></div></div>
+      <div class="grupo"><span class="n"><span class="es">10.000</span><span class="en">10,000</span></span><div class="b" data-v="0.044"><span><span class="es">0,044 s</span><span class="en">0.044 s</span></span></div><div class="b dv" data-v="0.148"><span><span class="es">0,148 s</span><span class="en">0.148 s</span></span></div></div>
+      <div class="grupo"><span class="n"><span class="es">100.000</span><span class="en">100,000</span></span><div class="b" data-v="0.74"><span><span class="es">0,74 s</span><span class="en">0.74 s</span></span></div><div class="b dv" data-v="1.36"><span><span class="es">1,36 s</span><span class="en">1.36 s</span></span></div></div>
+    </div>
+  </div>
+</div>
+<div class="sub dos" data-sub="mejoras">
+<article class="tarjeta inclina es" lang="es"><h3>Diferencias con la versión de clase</h3>
+<p>
+En la versión del incremental que vimos en clase, las tangentes se buscan
+recorriendo todos los vértices del cierre cada vez que se añade un punto, lo
+que cuesta <i>O</i>(<i>n</i>) por punto y <i>O</i>(<i>n</i><sup>2</sup>) en
+total [5]. Aquí la búsqueda empieza en el último punto añadido, que siempre es
+vértice y está junto a la zona que hay que modificar, y con eso el coste baja
+a <i>O</i>(<i>n</i>) para todas las inserciones juntas. En divide y vencerás
+ordenamos una sola vez antes de la recursión, y no en cada llamada, para no
+subir a <i>O</i>(<i>n</i> log<sup>2</sup> <i>n</i>).
+</p>
+
+</article><article class="tarjeta inclina es" lang="es"><h3>Limitaciones</h3>
+<p>
+Los algoritmos deciden todo con el signo de un área, así que necesitan
+coordenadas exactas. Con enteros y fracciones de Sage no hay problema, y por
+eso la applet convierte los decimales escritos a mano en fracciones antes de
+calcular. Con números en coma flotante, tres puntos alineados podrían dejar de
+parecerlo por el redondeo. Por otro lado, la applet limita las nubes a 60
+puntos para que el dibujo se lea bien, aunque las funciones trabajan sin
+problema con cientos de miles.
+</p>
+
+</article><article class="tarjeta inclina en" lang="en"><h3>Differences from the version seen in class</h3>
+<p>
+In the version of the incremental algorithm we saw in class, the tangents are
+found by going through all the vertices of the hull every time a point is
+added, which costs <i>O</i>(<i>n</i>) per point and
+<i>O</i>(<i>n</i><sup>2</sup>) in total [5]. Here the search starts at the last
+point added, which is always a vertex and is next to the area that has to
+change, and that brings the cost down to <i>O</i>(<i>n</i>) for all the
+insertions together. In divide and conquer we sort only once before the
+recursion, and not in each call, so as not to go up to
+<i>O</i>(<i>n</i> log<sup>2</sup> <i>n</i>).
+</p>
+
+</article><article class="tarjeta inclina en" lang="en"><h3>Limitations</h3>
+<p>
+The algorithms decide everything from the sign of an area, so they need exact
+coordinates. With Sage integers and fractions there is no problem, which is
+why the applet converts decimals typed by hand into fractions before
+computing. With floating-point numbers, three collinear points could stop
+looking collinear because of rounding. Also, the applet limits clouds to 60
+points so that the drawing stays readable, although the functions work without
+trouble with hundreds of thousands.
+</p>
+
+</article>
+</div>
+<div class="sub dos" data-sub="aplicaciones">
+  <figure class="tarjeta figura demo">
+    <svg id="demo" viewBox="0 0 360 260" role="img" aria-label="Ejemplo dibujado de la aplicación elegida / Drawn example of the selected application"></svg>
+    <p id="demo-pie"></p>
+  </figure>
+  <div><div class="es" lang="es"><h3>Aplicaciones reales</h3>
+<p>
+El cierre convexo aparece en muchos problemas, casi siempre como una forma
+sencilla de resumir dónde está un conjunto de puntos [3]:
+</p>
+<dl class="usos">
+  <div><dt>Detección de colisiones</dt><dd><span>En videojuegos y en robótica, comprobar si dos objetos complicados chocan
+      es caro. Primero se comprueba si chocan sus cierres convexos, que es
+      mucho más rápido: si los cierres no se tocan, los objetos tampoco.</span></dd></div>
+  <div><dt>Sistemas de información geográfica</dt><dd><span>Sirve para delimitar la zona que ocupa un conjunto de localizaciones.
+      En ecología, por ejemplo, el área de distribución de un animal se estima
+      con el cierre convexo de los lugares donde se ha observado.</span></dd></div>
+  <div><dt>Visión por ordenador</dt><dd><span>Comparar el contorno de un objeto con su cierre convexo dice cómo de
+      "entrante" es su forma. Con una mano, los huecos entre el contorno y el
+      cierre permiten contar los dedos extendidos.</span></dd></div>
+  <div><dt>Estadística</dt><dd><span>Los valores extremos de una nube de datos de dos variables están en su
+      cierre convexo. Quitando cierres sucesivos, como las capas de una
+      cebolla, se llega a una zona central de los datos.</span></dd></div>
+  <div><dt>Otros problemas geométricos</dt><dd><span>Los dos puntos más alejados de una nube son siempre vértices del cierre,
+      y el rectángulo más pequeño que contiene a todos los puntos se calcula a
+      partir de él. Calcular primero el cierre reduce mucho el número de puntos
+      con los que hay que trabajar.</span></dd></div>
+</dl></div><div class="en" lang="en"><h3>Real applications</h3>
+<p>
+The convex hull turns up in many problems, nearly always as a simple way of
+summarising where a set of points is [3]:
+</p>
+<dl class="usos">
+  <div><dt>Collision detection</dt><dd><span>In video games and robotics, checking whether two complicated objects
+      collide is expensive. Their convex hulls are checked first, which is much
+      faster: if the hulls do not touch, neither do the objects.</span></dd></div>
+  <div><dt>Geographic information systems</dt><dd><span>It is used to mark out the area covered by a set of locations. In
+      ecology, for example, the home range of an animal is estimated with the
+      convex hull of the places where it has been observed.</span></dd></div>
+  <div><dt>Computer vision</dt><dd><span>Comparing the outline of an object with its convex hull tells how
+      "dented" its shape is. With a hand, the gaps between the outline and the
+      hull make it possible to count the extended fingers.</span></dd></div>
+  <div><dt>Statistics</dt><dd><span>The extreme values of a two-variable data cloud lie on its convex hull.
+      Removing successive hulls, like the layers of an onion, leads to a
+      central region of the data.</span></dd></div>
+  <div><dt>Other geometric problems</dt><dd><span>The two points of a cloud that are farthest apart are always vertices of
+      the hull, and the smallest rectangle containing all the points is
+      computed from it. Computing the hull first greatly reduces the number of
+      points to work with.</span></dd></div>
+</dl></div></div>
+</div>
+</div>
+</section>
+
+<!-- ================================================================= -->
+<section class="vista" id="bibliografia">
+<div class="contenido">
+<div class="cabecera">
+  <h2><span class="es" lang="es">Bibliografía</span><span class="en" lang="en">References</span></h2>
+</div>
+
+<ol class="biblio">
+  <li>F. P. Preparata y S. J. Hong, "Convex hulls of finite sets of points in
+      two and three dimensions", <i>Communications of the ACM</i>, 20(2),
+      pp. 87–93, 1977.</li>
+  <li>F. P. Preparata y M. I. Shamos, <i>Computational Geometry: An
+      Introduction</i>, Springer-Verlag, 1985.</li>
+  <li>J. O'Rourke, <i>Computational Geometry in C</i>, 2.ª ed., Cambridge
+      University Press, 1998 (capítulo 3).</li>
+  <li>D. M. Mount, "Lecture 2: Convex Hulls in the Plane", apuntes de
+      <i>CMSC 754: Computational Geometry</i>, University of Maryland, otoño
+      2021.</li>
+  <li>Apuntes de la asignatura: Tema 2, "Cierres convexos", Geometría
+      Computacional, Grado en Ingeniería Matemática e Inteligencia Artificial,
+      Universidad Pontificia Comillas (ICAI), curso 2026-2027.</li>
+  <li>Apuntes de la asignatura: Tema 1, "Introducción a la Geometría
+      Computacional" (área signada de un triángulo y posición de un punto
+      respecto de una recta), Geometría Computacional, Grado en Ingeniería
+      Matemática e Inteligencia Artificial, Universidad Pontificia Comillas
+      (ICAI), curso 2026-2027.</li>
+</ol>
+
+<p class="pie-pagina">
+  <span class="es" lang="es">Modificado por última vez: 28 de noviembre de 2026.</span>
+  <span class="en" lang="en">Last modified: 28 November 2026.</span>
+</p>
+</div>
+</section>
+
+</main>
+
+<script>
+(function () {
+    var raiz = document.documentElement;
+    var NS = "http://www.w3.org/2000/svg";
+    var quieto = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+    if (!window.sagecell) raiz.classList.add("sin-sage");
+
+    function todos(sel, dentro) { return Array.prototype.slice.call((dentro || document).querySelectorAll(sel)); }
+    function guardar(clave, valor) { try { localStorage.setItem(clave, valor); } catch (e) {} }
+    function es() { return raiz.getAttribute("data-idioma") !== "en"; }
+
+    // =================================================================
+    // Geometría común (solo para los dibujos de la página; la applet usa las funciones de Sage)
+    // =================================================================
+    function area(a, b, c) { return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]); }
+    function cierre(P) {
+        var Q = P.slice().sort(function (p, q) { return p[0] - q[0] || p[1] - q[1]; });
+        if (Q.length < 3) return Q;
+        var abajo = [], arriba = [], i;
+        for (i = 0; i < Q.length; i++) {
+            while (abajo.length >= 2 && area(abajo[abajo.length - 2], abajo[abajo.length - 1], Q[i]) <= 0) abajo.pop();
+            abajo.push(Q[i]);
+        }
+        for (i = Q.length - 1; i >= 0; i--) {
+            while (arriba.length >= 2 && area(arriba[arriba.length - 2], arriba[arriba.length - 1], Q[i]) <= 0) arriba.pop();
+            arriba.push(Q[i]);
+        }
+        abajo.pop(); arriba.pop();
+        return abajo.concat(arriba);
+    }
+    function azar(semilla) {
+        return function () {
+            semilla = (semilla + 0x6D2B79F5) | 0;
+            var t = Math.imul(semilla ^ (semilla >>> 15), 1 | semilla);
+            t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+    }
+    function nuevo(tipo, atributos) {
+        var e = document.createElementNS(NS, tipo);
+        for (var a in atributos) e.setAttribute(a, atributos[a]);
+        return e;
+    }
+    function vaciar(e) { while (e.firstChild) e.removeChild(e.firstChild); }
+    function lista(L) { return L.map(function (p) { return p[0].toFixed(1) + "," + p[1].toFixed(1); }).join(" "); }
+
+    // =================================================================
+    // Escena 3D de la portada
+    // Los puntos están en un plano; cada uno es una varilla vertical y el cierre es un muro
+    // que los rodea. La cámara gira sola y se puede girar arrastrando.
+    // =================================================================
+    var lienzo = document.getElementById("escena"), ctx = lienzo.getContext("2d");
+    var E = {giro: .5, inclinacion: .98, P: [], pasos: [], i: 0, alg: "inc", marcha: !quieto, tPaso: 0, tAnterior: 0, arrastre: null, visible: false, col: {}};
+    var ALTO = .26;
+
+    function leerColores() {
+        var s = getComputedStyle(raiz);
+        ["tinta", "suave", "linea", "azul", "naranja", "rojo", "verde", "gris", "fondo"].forEach(function (c) { E.col[c] = s.getPropertyValue("--" + c).trim(); });
+        E.oscuro = raiz.getAttribute("data-tema") === "oscuro";
+    }
+    function nuevaNube() {
+        var P = [], r = Math.random, intentos = 0;
+        while (P.length < 20 && intentos < 4000) {
+            intentos++;
+            var a = r() * 2 * Math.PI, d = Math.sqrt(r()) * .95, p = [d * Math.cos(a), d * Math.sin(a) * .8], bien = true;
+            for (var k = 0; k < P.length; k++) if (Math.abs(P[k][0] - p[0]) < .035 || Math.hypot(P[k][0] - p[0], P[k][1] - p[1]) < .2) { bien = false; break; }
+            if (bien) P.push(p);
+        }
+        P.sort(function (p, q) { return p[0] - q[0]; });
+        E.P = P;
+        prepararPasos();
+    }
+    function cierreIndices(I) {   // cierre de los puntos de índices I, devuelto también como índices
+        var H = cierre(I.map(function (i) { return E.P[i]; }));
+        return H.map(function (p) { return E.P.indexOf(p); });
+    }
+    function rango(a, b) { var L = []; for (var i = a; i < b; i++) L.push(i); return L; }
+    function prepararPasos() {
+        var n = E.P.length, S = [], k;
+        if (E.alg === "inc") {
+            var antes = null;
+            for (k = 3; k <= n; k++) {
+                var H = cierreIndices(rango(0, k));
+                if (k === 3) S.push({tipo: "ini", res: H, prev: [], tang: [], nuevo: -1, hechos: 3, barrido: null});
+                else {
+                    var pos = H.indexOf(k - 1), m = H.length;
+                    S.push({tipo: "inc", res: H, prev: [antes], tang: [[H[(pos + m - 1) % m], k - 1], [k - 1, H[(pos + 1) % m]]], nuevo: k - 1, hechos: k, barrido: E.P[k - 1][0]});
+                }
+                antes = H;
+            }
+        } else {
+            (function partir(a, b) {
+                if (b - a <= 3) { var B = cierreIndices(rango(a, b)); S.push({tipo: "base", res: B, prev: [], tang: [], nuevo: -1, hechos: b, zona: [a, b], k: b - a}); return B; }
+                var m = a + ((b - a) >> 1), I = partir(a, m), D = partir(m, b), H = cierreIndices(rango(a, b)), T = [];
+                for (var q = 0; q < H.length; q++) { var u = H[q], v = H[(q + 1) % H.length]; if ((u < m) !== (v < m)) T.push([u, v]); }
+                S.push({tipo: "mezcla", res: H, prev: [I, D], tang: T, nuevo: -1, hechos: b, zona: [a, b]});
+                return H;
+            })(0, n);
+        }
+        E.pasos = S;
+        E.i = quieto ? S.length - 1 : 0;
+        E.tPaso = performance.now();
+        rotular();
+    }
+    function rotular() {
+        var s = E.pasos[E.i], n = E.pasos.length, t;
+        if (!s) return;
+        if (es()) {
+            t = {ini: "Se empieza con el triángulo de los tres primeros puntos.",
+                 inc: "Entra el siguiente punto por la derecha y se trazan sus dos tangentes al cierre anterior.",
+                 base: "Caso base: el cierre de un grupo de " + s.k + " puntos es inmediato.",
+                 mezcla: "Mezcla: dos cierres vecinos se unen con el puente inferior y el superior."}[s.tipo];
+            document.getElementById("escena-pie").innerHTML = "<b>Paso " + (E.i + 1) + " de " + n + "</b>" + t;
+            document.getElementById("escena-pausa").textContent = E.marcha ? "Pausar" : "Reproducir";
+        } else {
+            t = {ini: "It starts with the triangle of the first three points.",
+                 inc: "The next point comes in from the right and its two tangents to the previous hull are drawn.",
+                 base: "Base case: the hull of a group of " + s.k + " points is immediate.",
+                 mezcla: "Merge: two neighbouring hulls are joined by the lower and the upper bridge."}[s.tipo];
+            document.getElementById("escena-pie").innerHTML = "<b>Step " + (E.i + 1) + " of " + n + "</b>" + t;
+            document.getElementById("escena-pausa").textContent = E.marcha ? "Pause" : "Play";
+        }
+        document.getElementById("escena-progreso").style.width = ((E.i + 1) / n * 100) + "%";
+    }
+    function medir() {
+        var r = lienzo.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 2);
+        E.w = r.width; E.h = r.height; E.d = d;
+        lienzo.width = Math.round(r.width * d); lienzo.height = Math.round(r.height * d);
+        E.cx = E.w * .5; E.cy = E.h * .47; E.r = Math.min(E.w * .33, E.h * .5);
+    }
+    function proyectar(x, y, z) {
+        var c = Math.cos(E.giro), s = Math.sin(E.giro), x1 = x * c - y * s, y1 = x * s + y * c;
+        var ci = Math.cos(E.inclinacion), si = Math.sin(E.inclinacion);
+        var y2 = y1 * ci - z * si, z2 = y1 * si + z * ci, e = 3.6 / (3.6 + y2);
+        return [E.cx + x1 * e * E.r, E.cy - z2 * e * E.r, y2, e];
+    }
+    function cuadro(a, b, c, d) { ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(d[0], d[1]); ctx.closePath(); }
+    function tramo(a, b) { ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
+    function pintarEscena(ahora) {
+        var c = E.col, s = E.pasos[E.i], P = E.P, i, j;
+        var t = Math.min(1, (ahora - E.tPaso) / 520), sube = 1 - Math.pow(1 - t, 3);
+        ctx.setTransform(E.d, 0, 0, E.d, 0, 0);
+        ctx.clearRect(0, 0, E.w, E.h);
+        ctx.lineCap = "round"; ctx.lineJoin = "round";
+        // suelo cuadriculado
+        ctx.strokeStyle = c.linea; ctx.lineWidth = 1; ctx.globalAlpha = E.oscuro ? .55 : .8;
+        for (i = -6; i <= 6; i++) {
+            tramo(proyectar(i * .2, -1.2, 0), proyectar(i * .2, 1.2, 0));
+            tramo(proyectar(-1.2, i * .2, 0), proyectar(1.2, i * .2, 0));
+        }
+        ctx.globalAlpha = 1;
+        if (!s) return;
+        // zona de trabajo: plano de barrido (incremental) o franja del subproblema (divide y vencerás)
+        if (s.barrido !== null && s.barrido !== undefined) {
+            cuadro(proyectar(s.barrido, -1, 0), proyectar(s.barrido, 1, 0), proyectar(s.barrido, 1, ALTO * 1.5), proyectar(s.barrido, -1, ALTO * 1.5));
+            ctx.fillStyle = c.naranja; ctx.globalAlpha = .09 * sube; ctx.fill();
+            ctx.strokeStyle = c.naranja; ctx.globalAlpha = .55 * sube; ctx.lineWidth = 1; ctx.stroke();
+        }
+        if (s.zona) {
+            var xa = P[s.zona[0]][0] - .05, xb = P[s.zona[1] - 1][0] + .05;
+            cuadro(proyectar(xa, -1, 0), proyectar(xb, -1, 0), proyectar(xb, 1, 0), proyectar(xa, 1, 0));
+            ctx.fillStyle = c.azul; ctx.globalAlpha = .1; ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+        // muros: cierres de partida (bajos, azules) y cierre resultante (verde, sube al cambiar de paso)
+        var muros = [];
+        function anadir(H, color, alto, relleno, grosor) {
+            if (H.length < 2) return;
+            for (var q = 0; q < H.length; q++) {
+                if (H.length === 2 && q === 1) break;
+                var a = P[H[q]], b = P[H[(q + 1) % H.length]];
+                var a0 = proyectar(a[0], a[1], 0), b0 = proyectar(b[0], b[1], 0), a1 = proyectar(a[0], a[1], alto), b1 = proyectar(b[0], b[1], alto);
+                muros.push({a0: a0, b0: b0, a1: a1, b1: b1, f: (a0[2] + b0[2]) / 2, color: color, relleno: relleno, grosor: grosor});
+            }
+        }
+        for (i = 0; i < s.prev.length; i++) anadir(s.prev[i], c.azul, ALTO * .5, .1, 1.5);
+        anadir(s.res, c.verde, ALTO * (.15 + .85 * sube), .2, 2.6);
+        muros.sort(function (m, k) { return k.f - m.f; });
+        for (i = 0; i < muros.length; i++) {
+            var m = muros[i];
+            cuadro(m.a0, m.b0, m.b1, m.a1);
+            ctx.fillStyle = m.color; ctx.globalAlpha = m.relleno; ctx.fill();
+            ctx.globalAlpha = 1; ctx.strokeStyle = m.color; ctx.lineWidth = m.grosor;
+            if (E.oscuro) { ctx.shadowColor = m.color; ctx.shadowBlur = 10; }
+            tramo(m.a1, m.b1);
+            ctx.shadowBlur = 0;
+            ctx.globalAlpha = .35; ctx.lineWidth = 1; tramo(m.a0, m.b0); ctx.globalAlpha = 1;
+        }
+        // tangentes o puentes
+        ctx.strokeStyle = c.rojo; ctx.lineWidth = 4;
+        if (E.oscuro) { ctx.shadowColor = c.rojo; ctx.shadowBlur = 14; }
+        for (i = 0; i < s.tang.length; i++) {
+            var u = P[s.tang[i][0]], v = P[s.tang[i][1]], h = ALTO * (.15 + .85 * sube);
+            tramo(proyectar(u[0], u[1], h), proyectar(v[0], v[1], h));
+        }
+        ctx.shadowBlur = 0;
+        // varillas, de la más lejana a la más cercana
+        var orden = rango(0, P.length).map(function (k) { return [k, proyectar(P[k][0], P[k][1], 0)[2]]; }).sort(function (a, b) { return b[1] - a[1]; });
+        for (j = 0; j < orden.length; j++) {
+            i = orden[j][0];
+            var hecho = i < s.hechos, enCierre = s.res.indexOf(i) >= 0, esNuevo = i === s.nuevo;
+            var alto = hecho ? ALTO : ALTO * .35, pie = proyectar(P[i][0], P[i][1], 0), cabeza = proyectar(P[i][0], P[i][1], alto);
+            var color = esNuevo ? c.naranja : enCierre ? c.verde : hecho ? c.tinta : c.gris;
+            ctx.globalAlpha = hecho ? 1 : .55;
+            ctx.strokeStyle = color; ctx.lineWidth = 1.6; tramo(pie, cabeza);
+            ctx.fillStyle = color; ctx.beginPath(); ctx.arc(pie[0], pie[1], 2 * pie[3], 0, 6.283); ctx.fill();
+            if (E.oscuro && (enCierre || esNuevo)) { ctx.shadowColor = color; ctx.shadowBlur = 14; }
+            ctx.beginPath(); ctx.arc(cabeza[0], cabeza[1], (esNuevo ? 7.5 : enCierre ? 6 : 4.5) * cabeza[3], 0, 6.283); ctx.fill();
+            ctx.shadowBlur = 0;
+            if (esNuevo) { ctx.globalAlpha = 1 - sube; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cabeza[0], cabeza[1], (8 + 22 * sube) * cabeza[3], 0, 6.283); ctx.stroke(); }
+        }
+        ctx.globalAlpha = 1;
+    }
+    function latido(ahora) {
+        if (!E.visible) return;
+        var dt = Math.min(60, ahora - E.tAnterior); E.tAnterior = ahora;
+        if (!E.arrastre && !quieto) E.giro += dt * .00007;
+        if (E.marcha) {
+            var ultimo = E.i === E.pasos.length - 1;
+            if (ahora - E.tPaso > (ultimo ? 3200 : 1150)) { E.i = ultimo ? 0 : E.i + 1; E.tPaso = ahora; rotular(); }
+        }
+        pintarEscena(ahora);
+        requestAnimationFrame(latido);
+    }
+    function escenaVisible(si) {
+        if (si && !E.visible) { E.visible = true; medir(); E.tAnterior = performance.now(); requestAnimationFrame(latido); }
+        else if (!si) E.visible = false;
+    }
+    lienzo.addEventListener("pointerdown", function (e) { E.arrastre = [e.clientX, e.clientY]; try { lienzo.setPointerCapture(e.pointerId); } catch (x) {} });
+    lienzo.addEventListener("pointermove", function (e) {
+        if (!E.arrastre) return;
+        E.giro += (e.clientX - E.arrastre[0]) * .008;
+        E.inclinacion = Math.min(1.45, Math.max(.45, E.inclinacion + (e.clientY - E.arrastre[1]) * .005));
+        E.arrastre = [e.clientX, e.clientY];
+    });
+    function soltar() { E.arrastre = null; }
+    lienzo.addEventListener("pointerup", soltar); lienzo.addEventListener("pointercancel", soltar);
+    window.addEventListener("resize", function () { if (E.visible) medir(); });
+    todos("#escena-alg button").forEach(function (b) {
+        b.addEventListener("click", function () {
+            E.alg = b.getAttribute("data-alg");
+            todos("#escena-alg button").forEach(function (o) { o.setAttribute("aria-selected", o === b ? "true" : "false"); });
+            prepararPasos(); if (!quieto) E.i = 0;
+            todos(".panel-alg").forEach(function (p) { p.classList.toggle("activa", p.getAttribute("data-alg") === E.alg); });
+            figuras.forEach(pararFigura); pintarFiguras();
+        });
+    });
+    document.getElementById("escena-pausa").addEventListener("click", function () {
+        E.marcha = !E.marcha;
+        if (E.marcha) { if (E.i === E.pasos.length - 1) E.i = 0; E.tPaso = performance.now(); }
+        rotular();
+    });
+    document.getElementById("escena-nube").addEventListener("click", nuevaNube);
+
+    // =================================================================
+    // Figuras con paso a paso (datos calculados con las funciones de Sage)
+    // =================================================================
+    var PASOS = {"P":[[1,3],[2,7],[3,1],[4,5],[6,8],[7,3],[8,6],[10,2],[11,5],[5,3]],"inc":[{"cierres":[],"nuevo":null,"segmentos":[],"resultado":[[3,1],[2,7],[1,3]],"es":"Empiezo con el tri\u00e1ngulo de [1, 3], [2, 7] y [3, 1]","en":"Start with the triangle [3, 1], [2, 7], [1, 3]"},{"cierres":[[[3,1],[2,7],[1,3]]],"nuevo":[4,5],"segmentos":[[[3,1],[4,5]],[[4,5],[2,7]]],"resultado":[[4,5],[2,7],[1,3],[3,1]],"es":"A\u00f1ado [4, 5]; tangentes en [3, 1] y [2, 7]; el cierre tiene ahora 4 v\u00e9rtices","en":"Add [4, 5]; tangents at [3, 1] and [2, 7]; the hull now has 4 vertices"},{"cierres":[[[4,5],[2,7],[1,3],[3,1]]],"nuevo":[5,3],"segmentos":[[[3,1],[5,3]],[[5,3],[4,5]]],"resultado":[[5,3],[4,5],[2,7],[1,3],[3,1]],"es":"A\u00f1ado [5, 3]; tangentes en [3, 1] y [4, 5]; el cierre tiene ahora 5 v\u00e9rtices","en":"Add [5, 3]; tangents at [3, 1] and [4, 5]; the hull now has 5 vertices"},{"cierres":[[[5,3],[4,5],[2,7],[1,3],[3,1]]],"nuevo":[6,8],"segmentos":[[[5,3],[6,8]],[[6,8],[2,7]]],"resultado":[[6,8],[2,7],[1,3],[3,1],[5,3]],"es":"A\u00f1ado [6, 8]; tangentes en [5, 3] y [2, 7]; el cierre tiene ahora 5 v\u00e9rtices","en":"Add [6, 8]; tangents at [5, 3] and [2, 7]; the hull now has 5 vertices"},{"cierres":[[[6,8],[2,7],[1,3],[3,1],[5,3]]],"nuevo":[7,3],"segmentos":[[[3,1],[7,3]],[[7,3],[6,8]]],"resultado":[[7,3],[6,8],[2,7],[1,3],[3,1]],"es":"A\u00f1ado [7, 3]; tangentes en [3, 1] y [6, 8]; el cierre tiene ahora 5 v\u00e9rtices","en":"Add [7, 3]; tangents at [3, 1] and [6, 8]; the hull now has 5 vertices"},{"cierres":[[[7,3],[6,8],[2,7],[1,3],[3,1]]],"nuevo":[8,6],"segmentos":[[[7,3],[8,6]],[[8,6],[6,8]]],"resultado":[[8,6],[6,8],[2,7],[1,3],[3,1],[7,3]],"es":"A\u00f1ado [8, 6]; tangentes en [7, 3] y [6, 8]; el cierre tiene ahora 6 v\u00e9rtices","en":"Add [8, 6]; tangents at [7, 3] and [6, 8]; the hull now has 6 vertices"},{"cierres":[[[8,6],[6,8],[2,7],[1,3],[3,1],[7,3]]],"nuevo":[10,2],"segmentos":[[[3,1],[10,2]],[[10,2],[8,6]]],"resultado":[[10,2],[8,6],[6,8],[2,7],[1,3],[3,1]],"es":"A\u00f1ado [10, 2]; tangentes en [3, 1] y [8, 6]; el cierre tiene ahora 6 v\u00e9rtices","en":"Add [10, 2]; tangents at [3, 1] and [8, 6]; the hull now has 6 vertices"},{"cierres":[[[10,2],[8,6],[6,8],[2,7],[1,3],[3,1]]],"nuevo":[11,5],"segmentos":[[[10,2],[11,5]],[[11,5],[6,8]]],"resultado":[[1,3],[3,1],[10,2],[11,5],[6,8],[2,7]],"es":"A\u00f1ado [11, 5]; tangentes en [10, 2] y [6, 8]; el cierre tiene ahora 6 v\u00e9rtices","en":"Add [11, 5]; tangents at [10, 2] and [6, 8]; the hull now has 6 vertices"}],"dyv":[{"cierres":[],"nuevo":null,"segmentos":[],"resultado":[[1,3],[2,7]],"es":"Caso base con 2 puntos","en":"Base case: hull of a group of at most 3 points"},{"cierres":[],"nuevo":null,"segmentos":[],"resultado":[[5,3],[4,5],[3,1]],"es":"Caso base con 3 puntos","en":"Base case: hull of a group of at most 3 points"},{"cierres":[[[1,3],[2,7]],[[5,3],[4,5],[3,1]]],"nuevo":null,"segmentos":[[[1,3],[3,1]],[[2,7],[4,5]]],"resultado":[[2,7],[1,3],[3,1],[5,3],[4,5]],"es":"Mezclo 2 + 3 v\u00e9rtices: puente inferior [1, 3]-[3, 1], puente superior [2, 7]-[4, 5]","en":"Merge 2 + 3 vertices: lower bridge [1, 3]-[3, 1], upper bridge [2, 7]-[4, 5]"},{"cierres":[],"nuevo":null,"segmentos":[],"resultado":[[6,8],[7,3]],"es":"Caso base con 2 puntos","en":"Base case: hull of a group of at most 3 points"},{"cierres":[],"nuevo":null,"segmentos":[],"resultado":[[8,6],[10,2],[11,5]],"es":"Caso base con 3 puntos","en":"Base case: hull of a group of at most 3 points"},{"cierres":[[[6,8],[7,3]],[[8,6],[10,2],[11,5]]],"nuevo":null,"segmentos":[[[7,3],[10,2]],[[6,8],[11,5]]],"resultado":[[6,8],[7,3],[10,2],[11,5]],"es":"Mezclo 2 + 3 v\u00e9rtices: puente inferior [7, 3]-[10, 2], puente superior [6, 8]-[11, 5]","en":"Merge 2 + 3 vertices: lower bridge [7, 3]-[10, 2], upper bridge [6, 8]-[11, 5]"},{"cierres":[[[2,7],[1,3],[3,1],[5,3],[4,5]],[[6,8],[7,3],[10,2],[11,5]]],"nuevo":null,"segmentos":[[[3,1],[10,2]],[[2,7],[6,8]]],"resultado":[[1,3],[3,1],[10,2],[11,5],[6,8],[2,7]],"es":"Mezclo 5 + 4 v\u00e9rtices: puente inferior [3, 1]-[10, 2], puente superior [2, 7]-[6, 8]","en":"Merge 5 + 4 vertices: lower bridge [3, 1]-[10, 2], upper bridge [2, 7]-[6, 8]"}]};
+    var figuras = [];
+    function X(p) { return 40 + (p[0] - 1) * 52; }
+    function Y(p) { return 332 - (p[1] - 1) * 43; }
+    function fig(L) { return L.map(function (p) { return X(p) + "," + Y(p); }).join(" "); }
+    function pintarFigura(f) {
+        var paso = PASOS[f.clave][f.i], s = f.svg, i, j, R = paso.resultado;
+        vaciar(s);
+        if (R.length >= 2) s.appendChild(nuevo("polygon", {"class": "f-resultado", points: fig(R)}));
+        for (i = 0; i < PASOS.P.length; i++) s.appendChild(nuevo("circle", {"class": "f-nube", cx: X(PASOS.P[i]), cy: Y(PASOS.P[i]), r: 4.5}));
+        for (i = 0; i < paso.cierres.length; i++) {
+            var C = paso.cierres[i];
+            s.appendChild(nuevo("polygon", {"class": "f-partida", points: fig(C)}));
+            for (j = 0; j < C.length; j++) s.appendChild(nuevo("circle", {"class": "f-partida-p", cx: X(C[j]), cy: Y(C[j]), r: 6}));
+        }
+        for (i = 0; i < paso.segmentos.length; i++) {
+            var g = paso.segmentos[i];
+            s.appendChild(nuevo("line", {"class": "f-tangente", x1: X(g[0]), y1: Y(g[0]), x2: X(g[1]), y2: Y(g[1])}));
+        }
+        for (i = 0; i < R.length; i++) s.appendChild(nuevo("circle", {"class": "f-resultado-p", cx: X(R[i]), cy: Y(R[i]), r: 6}));
+        if (paso.nuevo) s.appendChild(nuevo("circle", {"class": "f-nuevo", cx: X(paso.nuevo), cy: Y(paso.nuevo), r: 10}));
+        var n = PASOS[f.clave].length;
+        f.cuenta.textContent = (es() ? "Paso " + (f.i + 1) + " de " + n : "Step " + (f.i + 1) + " of " + n);
+        f.frase.textContent = paso[es() ? "es" : "en"];
+        f.atras.disabled = f.i === 0;
+        f.adelante.disabled = f.i === n - 1;
+        f.auto.textContent = f.reloj ? (es() ? "Pausar" : "Pause") : (es() ? "Reproducir" : "Play");
+    }
+    function pintarFiguras() { figuras.forEach(pintarFigura); }
+    function pararFigura(f) { if (f.reloj) { clearInterval(f.reloj); f.reloj = null; } }
+    todos(".figura[data-pasos]").forEach(function (nodo) {
+        var f = {clave: nodo.getAttribute("data-pasos"), i: 0, svg: nodo.querySelector("svg"), reloj: null,
+                 cuenta: nodo.querySelector(".cuenta"), frase: nodo.querySelector(".frase"),
+                 atras: nodo.querySelector(".atras"), adelante: nodo.querySelector(".adelante")};
+        f.i = f.clave === "inc" ? 3 : PASOS.dyv.length - 1;   // se abre en un paso con tangentes, no en el primero
+        f.auto = document.createElement("button"); f.auto.type = "button";
+        f.atras.parentNode.insertBefore(f.auto, f.atras);
+        [f.auto, f.atras, f.adelante].forEach(function (b) { b.className += " boton chico"; });
+        f.atras.addEventListener("click", function () { pararFigura(f); if (f.i > 0) f.i--; pintarFigura(f); });
+        f.adelante.addEventListener("click", function () { pararFigura(f); if (f.i < PASOS[f.clave].length - 1) f.i++; pintarFigura(f); });
+        f.auto.addEventListener("click", function () {
+            if (f.reloj) pararFigura(f);
+            else {
+                if (f.i === PASOS[f.clave].length - 1) f.i = 0;
+                f.reloj = setInterval(function () {
+                    if (f.i < PASOS[f.clave].length - 1) f.i++; else pararFigura(f);
+                    pintarFigura(f);
+                }, 1200);
+            }
+            pintarFigura(f);
+        });
+        figuras.push(f);
+    });
+
+    // =================================================================
+    // Instrucciones: cada paso resalta el control de la applet que usa
+    // =================================================================
+    var esquema = document.querySelector(".esquema");
+    function marcarPaso(k) {
+        todos(".guia ol").forEach(function (ol) { todos("li", ol).forEach(function (li, i) { li.classList.toggle("marcado", i + 1 === k); }); });
+        esquema.classList.add("con-foco");
+        todos("[data-para]", esquema).forEach(function (c) { c.classList.toggle("foco", +c.getAttribute("data-para") === k); });
+    }
+    todos(".guia ol").forEach(function (ol) {
+        todos("li", ol).forEach(function (li, i) {
+            li.tabIndex = 0;
+            li.addEventListener("mouseenter", function () { marcarPaso(i + 1); });
+            li.addEventListener("focus", function () { marcarPaso(i + 1); });
+            li.addEventListener("click", function () { marcarPaso(i + 1); });
+        });
+    });
+    marcarPaso(1);
+
+    // =================================================================
+    // Discusión: barras de tiempos y ejemplos dibujados de las aplicaciones
+    // =================================================================
+    function animarBarras() {
+        var B = todos("#barras .b");
+        B.forEach(function (b) { b.style.transition = "none"; b.style.width = "0"; });
+        document.getElementById("barras").getBoundingClientRect();
+        B.forEach(function (b) {
+            b.style.transition = "";
+            b.style.width = ((Math.log(+b.getAttribute("data-v")) - Math.log(.002)) / (Math.log(2) - Math.log(.002)) * 78) + "%";
+        });
+    }
+    var demo = document.getElementById("demo"), demoPie = document.getElementById("demo-pie"), demoActual = 0, demoReloj = null;
+    function puntos(semilla, n, cx, cy, rx, ry) {
+        var r = azar(semilla), L = [];
+        for (var i = 0; i < n; i++) { var a = r() * 6.283, d = Math.sqrt(r()); L.push([cx + d * rx * Math.cos(a), cy + d * ry * Math.sin(a)]); }
+        return L;
+    }
+    function poner(L, clase) { L.forEach(function (p) { demo.appendChild(nuevo("circle", {"class": clase || "d-punto", cx: p[0], cy: p[1], r: 3.6})); }); }
+    function seTocan(A, B) {   // ejes separadores entre dos polígonos convexos
+        var lados = [A, B];
+        for (var k = 0; k < 2; k++) for (var i = 0; i < lados[k].length; i++) {
+            var p = lados[k][i], q = lados[k][(i + 1) % lados[k].length], nx = q[1] - p[1], ny = p[0] - q[0];
+            var a = A.map(function (v) { return v[0] * nx + v[1] * ny; }), b = B.map(function (v) { return v[0] * nx + v[1] * ny; });
+            if (Math.max.apply(null, a) < Math.min.apply(null, b) || Math.max.apply(null, b) < Math.min.apply(null, a)) return false;
+        }
+        return true;
+    }
+    var TEXTOS = [
+        ["Mientras los cierres no se tocan, no hace falta comprobar nada más.", "While the hulls do not touch, nothing else needs checking.",
+         "Los cierres se tocan: ahora sí hay que mirar los objetos con detalle.", "The hulls touch: now the objects have to be checked in detail."],
+        ["El cierre de las observaciones delimita la zona ocupada.", "The hull of the sightings marks out the occupied area."],
+        ["En naranja, los huecos entre el contorno y su cierre convexo.", "In orange, the gaps between the outline and its convex hull."],
+        ["Cada capa es el cierre de lo que queda al quitar la anterior.", "Each layer is the hull of what is left after removing the previous one."],
+        ["Los dos puntos más alejados siempre son vértices del cierre.", "The two farthest points are always hull vertices."]
+    ];
+    function pintarDemo(t) {
+        var i = demoActual, e = es() ? 0 : 1, H, A, B;
+        vaciar(demo);
+        if (i === 0) {
+            var x = quieto ? 150 : 205 + 75 * Math.cos(t / 1300);
+            A = puntos(11, 10, 105, 135, 62, 70); B = puntos(23, 10, x + 40, 125, 58, 66);
+            var HA = cierre(A), HB = cierre(B), toca = seTocan(HA, HB);
+            demo.appendChild(nuevo("polygon", {"class": "d-cierre" + (toca ? " d-alerta" : ""), points: lista(HA)}));
+            demo.appendChild(nuevo("polygon", {"class": "d-cierre" + (toca ? " d-alerta" : ""), points: lista(HB)}));
+            poner(A); poner(B);
+            demoPie.textContent = TEXTOS[0][(toca ? 2 : 0) + e];
+            return;
+        }
+        if (i === 1) { A = puntos(31, 30, 180, 130, 135, 95); demo.appendChild(nuevo("polygon", {"class": "d-cierre", points: lista(cierre(A))})); poner(A); }
+        if (i === 2) {
+            A = [];
+            for (var k = 0; k < 60; k++) { var a = k / 60 * 6.283, r = 62 + 40 * Math.cos(5 * a) + 8 * Math.cos(2 * a + 1); A.push([180 + r * 1.25 * Math.cos(a), 130 + r * Math.sin(a)]); }
+            demo.appendChild(nuevo("polygon", {"class": "d-hueco", points: lista(cierre(A))}));
+            demo.appendChild(nuevo("polygon", {points: lista(A), fill: "var(--panel)"}));
+            demo.appendChild(nuevo("polygon", {"class": "d-forma", points: lista(A)}));
+            demo.appendChild(nuevo("polygon", {"class": "d-cierre", points: lista(cierre(A)), style: "fill:none;stroke-dasharray:6 5"}));
+        }
+        if (i === 3) {
+            A = puntos(47, 46, 180, 130, 140, 100); B = A.slice();
+            for (var c = 0; c < 5 && B.length >= 3; c++) {
+                H = cierre(B);
+                demo.appendChild(nuevo("polygon", {"class": "d-cierre", points: lista(H), style: "fill-opacity:" + (.5 + c * .5) + ";stroke-opacity:" + (1 - c * .15)}));
+                B = B.filter(function (p) { return H.indexOf(p) < 0; });
+            }
+            poner(A);
+        }
+        if (i === 4) {
+            A = puntos(59, 18, 180, 130, 135, 90); H = cierre(A);
+            var mejor = [H[0], H[1]], d = 0;
+            for (var u = 0; u < H.length; u++) for (var v = u + 1; v < H.length; v++) { var dd = Math.hypot(H[u][0] - H[v][0], H[u][1] - H[v][1]); if (dd > d) { d = dd; mejor = [H[u], H[v]]; } }
+            demo.appendChild(nuevo("polygon", {"class": "d-cierre", points: lista(H)}));
+            demo.appendChild(nuevo("line", {"class": "d-linea", x1: mejor[0][0], y1: mejor[0][1], x2: mejor[1][0], y2: mejor[1][1]}));
+            poner(A);
+        }
+        demoPie.textContent = TEXTOS[i][e];
+    }
+    function elegirDemo(i) {
+        demoActual = i;
+        todos("dl.usos").forEach(function (dl) { todos("div", dl).forEach(function (d, k) { d.classList.toggle("marcado", k === i); }); });
+        pintarDemo(performance.now());
+    }
+    function demoVisible(si) {
+        if (demoReloj) { clearInterval(demoReloj); demoReloj = null; }
+        if (si) { pintarDemo(performance.now()); if (!quieto) demoReloj = setInterval(function () { if (demoActual === 0) pintarDemo(performance.now()); }, 40); }
+    }
+    todos("dl.usos").forEach(function (dl) {
+        todos("div", dl).forEach(function (d, i) {
+            d.tabIndex = 0;
+            d.addEventListener("click", function () { elegirDemo(i); });
+            d.addEventListener("mouseenter", function () { elegirDemo(i); });
+            d.addEventListener("focus", function () { elegirDemo(i); });
+        });
+    });
+
+    // =================================================================
+    // Escena del inicio (three.js): una nube de puntos en el espacio y su cierre convexo,
+    // que es un poliedro. Al aplastarla sobre un plano, la sombra del poliedro es el cierre
+    // convexo de los puntos del plano: el problema que resuelven los dos algoritmos.
+    // =================================================================
+    var H = {ok: false, visible: false, modo: "3d", f: 0, auto: !quieto, tModo: 0, raton: [0, 0], a: 0, b: 0};
+    function cierre3D(P) {   // caras del cierre por fuerza bruta: un triángulo es cara si deja todos los puntos al mismo lado
+        var C = [], n = P.length, i, j, k, m;
+        for (i = 0; i < n; i++) for (j = i + 1; j < n; j++) for (k = j + 1; k < n; k++) {
+            var ux = P[j][0] - P[i][0], uy = P[j][1] - P[i][1], uz = P[j][2] - P[i][2];
+            var vx = P[k][0] - P[i][0], vy = P[k][1] - P[i][1], vz = P[k][2] - P[i][2];
+            var nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, mas = 0, menos = 0;
+            for (m = 0; m < n && !(mas && menos); m++) {
+                var d = nx * (P[m][0] - P[i][0]) + ny * (P[m][1] - P[i][1]) + nz * (P[m][2] - P[i][2]);
+                if (d > 1e-9) mas++; else if (d < -1e-9) menos++;
+            }
+            if (!(mas && menos)) C.push(mas ? [i, k, j] : [i, j, k]);
+        }
+        return C;
+    }
+    function colorDe(nombre) { return new THREE.Color(getComputedStyle(raiz).getPropertyValue("--" + nombre).trim()); }
+    function nubeHero() {
+        var P = [], i;
+        for (i = 0; i < 58; i++) {
+            var u = Math.random() * 2 - 1, t = Math.random() * 6.283, r = Math.cbrt(Math.random()), s = Math.sqrt(1 - u * u);
+            P.push([1.25 * r * s * Math.cos(t), r * s * Math.sin(t), .95 * r * u]);
+        }
+        var caras = cierre3D(P), enCierre = {}, aristas = {}, c;
+        caras.forEach(function (q) {
+            for (c = 0; c < 3; c++) { enCierre[q[c]] = 1; var a = q[c], b = q[(c + 1) % 3]; aristas[Math.min(a, b) + "-" + Math.max(a, b)] = [a, b]; }
+        });
+        var plano = cierre(P.map(function (p) { return [p[0], p[1]]; })), enPlano = {};
+        P.forEach(function (p, k) { for (c = 0; c < plano.length; c++) if (plano[c][0] === p[0] && plano[c][1] === p[1]) enPlano[k] = 1; });
+        [H.caras, H.lineas, H.puntos, H.borde, H.relleno].forEach(function (o) { if (o) { H.nube.remove(o); o.geometry.dispose(); } });
+        if (H.borde) { H.giroZ.remove(H.borde); H.giroZ.remove(H.relleno); }
+        var g = new THREE.BufferGeometry(), v = [];
+        caras.forEach(function (q) { q.forEach(function (k) { v.push(P[k][0], P[k][1], P[k][2]); }); });
+        g.setAttribute("position", new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals();
+        H.caras = new THREE.Mesh(g, H.mCaras); H.nube.add(H.caras);
+        g = new THREE.BufferGeometry(); v = [];
+        Object.keys(aristas).forEach(function (k) { aristas[k].forEach(function (q) { v.push(P[q][0], P[q][1], P[q][2]); }); });
+        g.setAttribute("position", new THREE.Float32BufferAttribute(v, 3));
+        H.lineas = new THREE.LineSegments(g, H.mLineas); H.nube.add(H.lineas);
+        g = new THREE.BufferGeometry(); v = [];
+        P.forEach(function (p) { v.push(p[0], p[1], p[2]); });
+        g.setAttribute("position", new THREE.Float32BufferAttribute(v, 3));
+        g.setAttribute("color", new THREE.Float32BufferAttribute(new Array(P.length * 3).fill(1), 3));
+        H.puntos = new THREE.Points(g, H.mPuntos); H.nube.add(H.puntos);
+        H.en3 = enCierre; H.en2 = enPlano; H.n = P.length;
+        // cierre del plano: va fuera del grupo que se aplasta, para que no pierda grosor
+        g = new THREE.BufferGeometry(); v = [];
+        plano.forEach(function (p) { v.push(p[0], p[1], 0); });
+        g.setAttribute("position", new THREE.Float32BufferAttribute(v, 3));
+        H.borde = new THREE.LineLoop(g, H.mBorde); H.giroZ.add(H.borde);
+        var forma = new THREE.Shape(plano.map(function (p) { return new THREE.Vector2(p[0], p[1]); }));
+        H.relleno = new THREE.Mesh(new THREE.ShapeGeometry(forma), H.mRelleno); H.relleno.position.z = -.002; H.giroZ.add(H.relleno);
+        H.colorFijo = -1;
+    }
+    function coloresHero() {
+        if (!H.ok) return;
+        var oscuro = raiz.getAttribute("data-tema") === "oscuro";
+        H.cAzul = colorDe("azul"); H.cCian = colorDe("cian"); H.cGris = colorDe("gris"); H.cTinta = colorDe("tinta");
+        H.mCaras.color.copy(H.cAzul); H.mCaras.emissive.copy(H.cAzul).multiplyScalar(oscuro ? .25 : .05);
+        H.mCaras.specular.setScalar(oscuro ? .55 : .12); H.mCaras.shininess = oscuro ? 90 : 30;
+        H.mLineas.color.copy(oscuro ? H.cCian : H.cAzul); H.mBorde.color.copy(oscuro ? H.cCian : H.cAzul); H.mRelleno.color.copy(H.cAzul);
+        H.mPolvo.color.copy(oscuro ? H.cAzul : H.cGris); H.mPolvo.opacity = oscuro ? .55 : .35;
+        H.mPuntos.blending = oscuro ? THREE.AdditiveBlending : THREE.NormalBlending; H.mPuntos.needsUpdate = true;
+        H.oscuro = oscuro; H.colorFijo = -1;
+    }
+    function iniciarHero() {
+        var lienzo3 = document.getElementById("hero3d");
+        if (!window.THREE) return;
+        try { H.r = new THREE.WebGLRenderer({canvas: lienzo3, antialias: true, alpha: true}); } catch (e) { return; }
+        H.r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        H.escena = new THREE.Scene();
+        H.camara = new THREE.PerspectiveCamera(36, 1, .1, 60); H.camara.position.set(0, 0, 6.2);
+        H.escena.add(new THREE.AmbientLight(0xffffff, .55));
+        var luz = new THREE.DirectionalLight(0xffffff, .9); luz.position.set(3, 4, 5); H.escena.add(luz);
+        var luz2 = new THREE.DirectionalLight(0x45d7f0, .7); luz2.position.set(-4, -2, 2); H.escena.add(luz2);
+        H.grupo = new THREE.Group(); H.giroZ = new THREE.Group(); H.giroY = new THREE.Group(); H.nube = new THREE.Group();
+        H.escena.add(H.grupo); H.grupo.add(H.giroZ); H.giroZ.add(H.giroY); H.giroY.add(H.nube);
+        // textura redonda y difuminada para los puntos
+        var c = document.createElement("canvas"); c.width = c.height = 64;
+        var x = c.getContext("2d"), deg = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+        deg.addColorStop(0, "rgba(255,255,255,1)"); deg.addColorStop(.35, "rgba(255,255,255,.95)"); deg.addColorStop(.55, "rgba(255,255,255,.25)"); deg.addColorStop(1, "rgba(255,255,255,0)");
+        x.fillStyle = deg; x.fillRect(0, 0, 64, 64);
+        var textura = new THREE.CanvasTexture(c);
+        H.mCaras = new THREE.MeshPhongMaterial({flatShading: true, transparent: true, opacity: .3, shininess: 90, specular: 0xffffff, side: THREE.DoubleSide, depthWrite: false});
+        H.mLineas = new THREE.LineBasicMaterial({transparent: true, opacity: .9});
+        H.mPuntos = new THREE.PointsMaterial({size: .17, map: textura, vertexColors: true, transparent: true, depthWrite: false, sizeAttenuation: true});
+        H.mBorde = new THREE.LineBasicMaterial({transparent: true, opacity: 0});
+        H.mRelleno = new THREE.MeshBasicMaterial({transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false});
+        // polvo de fondo, para dar profundidad
+        var g = new THREE.BufferGeometry(), v = [];
+        for (var i = 0; i < 700; i++) { var r = 4 + Math.random() * 9, t = Math.random() * 6.283, u = Math.random() * 2 - 1, s = Math.sqrt(1 - u * u); v.push(r * s * Math.cos(t), r * s * Math.sin(t), r * u - 4); }
+        g.setAttribute("position", new THREE.Float32BufferAttribute(v, 3));
+        H.mPolvo = new THREE.PointsMaterial({size: .05, map: textura, transparent: true, depthWrite: false});
+        H.polvo = new THREE.Points(g, H.mPolvo); H.escena.add(H.polvo);
+        H.ok = true;
+        coloresHero(); nubeHero(); medirHero();
+        window.addEventListener("resize", medirHero);
+        document.getElementById("inicio").addEventListener("pointermove", function (e) {
+            H.raton = [e.clientX / window.innerWidth * 2 - 1, e.clientY / window.innerHeight * 2 - 1];
+        });
+    }
+    function medirHero() {
+        if (!H.ok) return;
+        var r = document.getElementById("inicio").getBoundingClientRect(), w = r.width || 1, h = r.height || 1;
+        H.r.setSize(w, h, false); H.camara.aspect = w / h; H.camara.updateProjectionMatrix();
+        var ancho = w > 1090;
+        H.grupo.position.set(ancho ? 1.25 : 0, ancho ? .5 : 1.25, 0);
+        H.grupo.scale.setScalar(ancho ? Math.min(1.05, .7 + w / h * .18) : Math.min(.95, w / h * 1.25));
+    }
+    function rotularHero() {
+        var t = H.modo === "3d"
+            ? ["En el espacio, el cierre convexo de una nube de puntos es un poliedro.", "In space, the convex hull of a point cloud is a polyhedron."]
+            : ["Aplastada sobre un plano, su contorno es el cierre convexo de los puntos: el problema que resuelven los dos algoritmos.", "Flattened onto a plane, its outline is the convex hull of the points: the problem both algorithms solve."];
+        document.getElementById("hero-pie").textContent = t[es() ? 0 : 1];
+        todos("#mando-hero [data-modo]").forEach(function (b) { b.setAttribute("aria-selected", b.getAttribute("data-modo") === H.modo ? "true" : "false"); });
+    }
+    function latidoHero(ahora) {
+        if (!H.visible) return;
+        var dt = Math.min(60, ahora - (H.t || ahora)); H.t = ahora;
+        if (H.auto && ahora - H.tModo > (H.modo === "3d" ? 7000 : 5500)) { H.modo = H.modo === "3d" ? "2d" : "3d"; H.tModo = ahora; rotularHero(); }
+        var meta = H.modo === "2d" ? 1 : 0;
+        H.f += (meta - H.f) * Math.min(1, dt * (quieto ? 1 : .0032));
+        var f = H.f, s = f * f * (3 - 2 * f);
+        if (!quieto) { H.a += dt * .00022 * (1 - s); H.b += dt * .00009; H.polvo.rotation.y += dt * .00002; }
+        H.grupo.rotation.x = .28 + (-1.12 - .28) * s;
+        H.giroZ.rotation.z = H.b; H.giroY.rotation.y = H.a * (1 - s); H.giroY.rotation.x = Math.sin(H.a * .7) * .25 * (1 - s);
+        H.nube.scale.z = Math.max(.0001, 1 - s);
+        H.mCaras.opacity = (H.oscuro ? .3 : .16) * (1 - s); H.mLineas.opacity = .9 * (1 - s) * (1 - s);
+        H.mBorde.opacity = s; H.mRelleno.opacity = .16 * s;
+        H.caras.visible = s < .98; H.lineas.visible = s < .98;
+        var estado = s > .5 ? 1 : 0;
+        if (estado !== H.colorFijo) {   // los puntos del cierre brillan; los de dentro quedan apagados
+            var col = H.puntos.geometry.attributes.color, dentro = H.oscuro ? H.cGris : H.cGris, fuera = H.oscuro ? new THREE.Color(1, 1, 1) : H.cTinta;
+            for (var i = 0; i < H.n; i++) { var c = (estado ? H.en2[i] : H.en3[i]) ? fuera : dentro; col.setXYZ(i, c.r, c.g, c.b); }
+            col.needsUpdate = true; H.colorFijo = estado;
+        }
+        H.camara.position.x += (H.raton[0] * .55 - H.camara.position.x) * .04;
+        H.camara.position.y += (-H.raton[1] * .4 - H.camara.position.y) * .04;
+        H.camara.lookAt(0, 0, 0);
+        H.r.render(H.escena, H.camara);
+        requestAnimationFrame(latidoHero);
+    }
+    function heroVisible(si) {
+        if (!H.ok) return;
+        if (si && !H.visible) { H.visible = true; H.t = 0; H.tModo = performance.now(); medirHero(); requestAnimationFrame(latidoHero); }
+        else if (!si) H.visible = false;
+    }
+    todos("#mando-hero [data-modo]").forEach(function (b) {
+        b.addEventListener("click", function () { H.modo = b.getAttribute("data-modo"); H.auto = false; rotularHero(); });
+    });
+    document.getElementById("hero-nube").addEventListener("click", function () { if (H.ok) nubeHero(); });
+
+    // =================================================================
+    // Detalles de la interfaz: cifras que cuentan, tarjetas que se inclinan y píldora del menú
+    // =================================================================
+    function formato(v, dec) {
+        var t = v.toFixed(dec || 0).split(".");
+        t[0] = t[0].replace(/\B(?=(\d{3})+(?!\d))/g, es() ? "." : ",");
+        return t.join(es() ? "," : ".");
+    }
+    function pintarCifras(p) {
+        todos("[data-cuenta]").forEach(function (e) {
+            var dec = +e.getAttribute("data-dec") || 0;
+            e.textContent = (e.getAttribute("data-pre") || "") + formato(+e.getAttribute("data-cuenta") * p, dec) + (e.getAttribute("data-suf") || "");
+        });
+    }
+    var contado = false;
+    function contar() {
+        if (contado || quieto) { pintarCifras(1); return; }
+        contado = true;
+        var t0 = performance.now();
+        (function paso(t) { var p = Math.min(1, (t - t0) / 1500), q = 1 - Math.pow(1 - p, 4); pintarCifras(q); if (p < 1) requestAnimationFrame(paso); })(t0);
+    }
+    if (!quieto) todos(".inclina").forEach(function (e) {
+        e.addEventListener("pointermove", function (ev) {
+            var r = e.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width, y = (ev.clientY - r.top) / r.height;
+            e.style.setProperty("--ry", ((x - .5) * 7).toFixed(2) + "deg"); e.style.setProperty("--rx", ((.5 - y) * 7).toFixed(2) + "deg");
+            e.style.setProperty("--mx", (x * 100).toFixed(1) + "%"); e.style.setProperty("--my", (y * 100).toFixed(1) + "%");
+        });
+        e.addEventListener("pointerleave", function () { e.style.setProperty("--rx", "0deg"); e.style.setProperty("--ry", "0deg"); });
+    });
+    function moverPildora() {
+        var a = document.querySelector('.zonas a[aria-current="page"]'), p = document.querySelector(".pildora");
+        if (a && p) { p.style.left = a.offsetLeft + "px"; p.style.width = a.offsetWidth + "px"; }
+    }
+
+    // =================================================================
+    // Applet: la nube se elige o se dibuja aquí, SageMath calcula el cierre y todos los
+    // pasos con los dos algoritmos, y el reproductor los dibuja.
+    // =================================================================
+    var L = {tipo: "aleatoria", n: 18, semilla: 1, mano: [], datos: null, sucio: true, alg: "inc", i: 0, vel: 1, reloj: null, espera: null, lanzada: false, arrastre: null, estado: ["", ""], clase: ""};
+    var LAB = document.getElementById("lab-escena"), lienzos = todos("#lab-lienzos figure"), caja = document.querySelector(".compute");
+    var NUMERO = /^-?(\d+(\.\d+)?|\.\d+)(\/\d+)?$/;
+    function valor(t) { var p = String(t).split("/"); return p.length === 2 ? parseFloat(p[0]) / parseFloat(p[1]) : parseFloat(p[0]); }
+    function nubeElegida() {   // puntos como texto [x, y] (así las fracciones llegan exactas a Sage)
+        var P = [], i, r = azar(L.semilla * 7919 + 13);
+        if (L.tipo === "mano") return L.mano.slice();
+        for (i = 0; i < L.n; i++) {
+            if (L.tipo === "aleatoria") P.push([Math.floor(r() * 41) - 20, Math.floor(r() * 27) - 13]);
+            else if (L.tipo === "circulo") P.push([Math.round(20 * Math.cos(6.2832 * i / L.n + L.semilla)), Math.round(13 * Math.sin(6.2832 * i / L.n + L.semilla))]);
+            else P.push([Math.floor(r() * 6), Math.floor(r() * 6)]);
+        }
+        return P.map(function (p) { return [String(p[0]), String(p[1])]; });
+    }
+    function estado(esTexto, enTexto, clase) { L.estado = [esTexto, enTexto]; L.clase = clase || ""; var e = document.getElementById("lab-estado"); e.textContent = L.estado[es() ? 0 : 1]; e.className = "estado " + L.clase; }
+    function parar() { if (L.reloj) { clearInterval(L.reloj); L.reloj = null; } document.getElementById("lab-rep").classList.remove("en-marcha"); }
+    function totalPasos() {
+        if (!L.datos || L.sucio) return 0;
+        return L.alg === "cmp" ? Math.max(L.datos.inc.pasos.length, L.datos.dyv.pasos.length) : L.datos[L.alg].pasos.length;
+    }
+    function menor(a, b) { return a[0] < b[0] || (a[0] === b[0] && a[1] <= b[1]); }
+    function clave(p) { return p[0] + "," + p[1]; }
+
+    // Escala del dibujo: encaja la nube en el lienzo sin deformarla
+    function escala(P) {
+        var x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+        P.forEach(function (p) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); });
+        if ((L.tipo === "mano" && L.sucio) || !P.length) { x0 = Math.min(x0, -20); x1 = Math.max(x1, 20); y0 = Math.min(y0, -13); y1 = Math.max(y1, 13); }
+        if (x1 - x0 < 1e-9) { x0 -= 1; x1 += 1; }
+        if (y1 - y0 < 1e-9) { y0 -= 1; y1 += 1; }
+        var k = Math.min(700 / (x1 - x0), 440 / (y1 - y0)), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+        return {k: k, a: function (p) { return [400 + (p[0] - cx) * k, 270 - (p[1] - cy) * k]; },
+                de: function (x, y) { return [(x - 400) / k + cx, (270 - y) / k + cy]; }};
+    }
+    function poli(L2, e) { return L2.map(function (p) { var q = e.a(p); return q[0].toFixed(1) + "," + q[1].toFixed(1); }).join(" "); }
+    function pintarLienzo(fig, alg, titulo) {
+        var svg = fig.querySelector("svg"), frase = fig.querySelector(".frase"), i, q;
+        vaciar(svg);
+        fig.querySelector("figcaption").textContent = titulo || "";
+        var previa = nubeElegida().map(function (p) { return [valor(p[0]), valor(p[1])]; });
+        var listo = L.datos && !L.sucio;
+        var P = listo ? L.datos.puntos : previa, e = escala(P);
+        L.e = e;
+        if (L.tipo === "mano" && L.sucio) for (var gx = -20; gx <= 20; gx += 2) for (var gy = -12; gy <= 12; gy += 2) { q = e.a([gx, gy]); svg.appendChild(nuevo("circle", {"class": "l-malla", cx: q[0], cy: q[1], r: 1.4})); }
+        if (!listo) {
+            P.forEach(function (p, k) { q = e.a(p); svg.appendChild(nuevo("circle", {"class": "l-p previa", cx: q[0], cy: q[1], r: 6.5, "data-k": k})); });
+            if (!P.length) { var t = nuevo("text", {"class": "l-aviso", x: 400, y: 270, "text-anchor": "middle"}); t.textContent = es() ? "Haz clic para poner el primer punto" : "Click to place the first point"; svg.appendChild(t); }
+            frase.innerHTML = "";
+            frase.textContent = L.lanzada ? (es() ? "La nube ha cambiado. Pulsa el botón para calcular su cierre." : "The cloud has changed. Press the button to compute its hull.")
+                                          : (es() ? "Esta es la nube elegida. Lanza la applet para que SageMath calcule su cierre." : "This is the chosen cloud. Launch the applet so that SageMath computes its hull.");
+            return;
+        }
+        var S = L.datos[alg].pasos, k = Math.min(L.i, S.length - 1), paso = S[k], R = paso.resultado;
+        // qué puntos están ya tratados y cuáles forman el subproblema de este paso
+        var activos = R.slice(); paso.cierres.forEach(function (c) { activos = activos.concat(c); });
+        var lo = activos[0], hi = activos[0];
+        activos.forEach(function (p) { if (menor(p, lo)) lo = p; if (menor(hi, p)) hi = p; });
+        if (paso.nuevo) hi = paso.nuevo;
+        if (alg === "dyv" && activos.length) {
+            var a = e.a(lo), b = e.a(hi);
+            svg.appendChild(nuevo("rect", {"class": "l-banda", x: a[0] - 14, y: 8, width: Math.max(b[0] - a[0], 0) + 28, height: 524, rx: 14}));
+        }
+        if (paso.nuevo) { q = e.a(paso.nuevo); svg.appendChild(nuevo("line", {"class": "l-barrido", x1: q[0], y1: 10, x2: q[0], y2: 530})); }
+        if (R.length >= 2) svg.appendChild(nuevo("polygon", {"class": "l-res", points: poli(R, e)}));
+        paso.cierres.forEach(function (c) { if (c.length >= 2) svg.appendChild(nuevo("polygon", {"class": "l-part", points: poli(c, e)})); });
+        paso.segmentos.forEach(function (s) { var u = e.a(s[0]), v = e.a(s[1]); svg.appendChild(nuevo("line", {"class": "l-tan", pathLength: 1, x1: u[0], y1: u[1], x2: v[0], y2: v[1]})); });
+        var enRes = {}, enPart = {};
+        R.forEach(function (p) { enRes[clave(p)] = 1; });
+        paso.cierres.forEach(function (c) { c.forEach(function (p) { enPart[clave(p)] = 1; }); });
+        P.forEach(function (p) {
+            var c = "l-p", r = 5.5;
+            if (enRes[clave(p)]) { c += " res"; r = 7.5; } else if (enPart[clave(p)]) { c += " part"; r = 7; } else if (menor(p, hi)) c += " hecho";
+            q = e.a(p); svg.appendChild(nuevo("circle", {"class": c, cx: q[0], cy: q[1], r: r}));
+        });
+        if (paso.nuevo) {
+            q = e.a(paso.nuevo);
+            svg.appendChild(nuevo("circle", {"class": "l-onda", cx: q[0], cy: q[1], r: 12}));
+            svg.appendChild(nuevo("circle", {"class": "l-nuevo", cx: q[0], cy: q[1], r: 10}));
+        }
+        frase.innerHTML = "";
+        var cab = document.createElement("b"); cab.textContent = (es() ? "Paso " + (k + 1) + " de " + S.length : "Step " + (k + 1) + " of " + S.length);
+        frase.appendChild(cab); frase.appendChild(document.createTextNode(paso[es() ? "es" : "en"]));
+    }
+    function pintarLab() {
+        var doble = L.alg === "cmp", n = totalPasos(), rep = document.getElementById("lab-rep"), barra = document.getElementById("lab-barra");
+        document.getElementById("lab-lienzos").classList.toggle("doble", doble);
+        document.getElementById("lab-lienzos").classList.toggle("editable", L.tipo === "mano");
+        lienzos[1].hidden = !doble;
+        var nombres = es() ? ["Incremental", "Divide y vencerás"] : ["Incremental", "Divide and conquer"];
+        if (L.i > Math.max(n - 1, 0)) L.i = Math.max(n - 1, 0);
+        pintarLienzo(lienzos[0], doble ? "inc" : L.alg, doble ? nombres[0] : "");
+        if (doble) pintarLienzo(lienzos[1], "dyv", nombres[1]);
+        rep.classList.toggle("apagado", !n);
+        barra.max = Math.max(n - 1, 0); barra.value = L.i;
+        document.getElementById("lab-cuenta").textContent = n ? (L.i + 1) + " / " + n : "";
+        var sello = document.getElementById("lab-sello");
+        if (n) { sello.textContent = L.datos.iguales ? (es() ? "Los dos algoritmos dan el mismo cierre" : "Both algorithms give the same hull") : (es() ? "Los dos algoritmos NO coinciden" : "The two algorithms do NOT agree"); sello.className = "sello" + (L.datos.iguales ? "" : " mal"); }
+        else sello.textContent = "";
+        var datos = document.getElementById("lab-datos");
+        datos.hidden = !n;
+        if (n) {
+            var D = L.datos, ms = function (t) { return (t * 1000).toFixed(t < .01 ? 2 : 1).replace(".", es() ? "," : ".") + " ms"; };
+            document.getElementById("dato-puntos").textContent = D.puntos.length;
+            document.getElementById("dato-vertices").textContent = D.inc.cierre.length;
+            document.getElementById("dato-inc").textContent = D.inc.pasos.length + (es() ? " pasos, " : " steps, ") + ms(D.inc.tiempo);
+            document.getElementById("dato-dyv").textContent = D.dyv.pasos.length + (es() ? " pasos, " : " steps, ") + ms(D.dyv.tiempo);
+            document.getElementById("dato-lista").textContent = D.inc.vertices;
+        }
+        var boton = caja.querySelector(".sagecell_evalButton");
+        if (boton) {
+            var texto = L.lanzada ? (es() ? "Volver a calcular" : "Compute again") : (es() ? "Lanzar applet interactiva ahora" : "Launch interactive applet now");
+            var dentro = boton.querySelector(".ui-button-text") || boton;
+            if (dentro.textContent !== texto) dentro.textContent = texto;
+        }
+        document.getElementById("lab-estado").textContent = L.estado[es() ? 0 : 1];
+    }
+    function nubeCambia() { parar(); L.sucio = true; L.i = 0; if (L.lanzada) estado("", ""); pintarLab(); }
+    function irPaso(i) { var n = totalPasos(); if (!n) return; L.i = Math.max(0, Math.min(n - 1, i)); pintarLab(); }
+    function marcha() {
+        var n = totalPasos(); if (!n) return;
+        if (L.reloj) { parar(); return; }
+        if (L.i >= n - 1) L.i = -1;
+        document.getElementById("lab-rep").classList.add("en-marcha");
+        var avanza = function () { if (L.i >= totalPasos() - 1) { parar(); return; } L.i++; pintarLab(); };
+        avanza();
+        L.reloj = setInterval(avanza, 1150 / L.vel);
+    }
+
+    // Controles de la nube
+    function elegirTipo(t) {
+        L.tipo = t;
+        todos("#lab-tipo button").forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-tipo") === t ? "true" : "false"); });
+        document.getElementById("lab-auto").hidden = t === "mano"; document.getElementById("lab-mano").hidden = t !== "mano";
+        if (t === "mano" && !L.mano.length) { L.mano = [["-12", "-6"], ["-4", "8"], ["9", "5"], ["14", "-7"], ["2", "-1"], ["-6", "0"], ["5", "-10"]]; escribirMano(); }
+        nubeCambia();
+    }
+    function escribirMano() { document.getElementById("lab-texto").value = "[" + L.mano.map(function (p) { return "[" + p[0] + ", " + p[1] + "]"; }).join(", ") + "]"; }
+    todos("#lab-tipo button").forEach(function (b) { b.addEventListener("click", function () { elegirTipo(b.getAttribute("data-tipo")); }); });
+    document.getElementById("lab-n").addEventListener("input", function () { L.n = +this.value; document.getElementById("lab-n-valor").textContent = L.n; nubeCambia(); });
+    document.getElementById("lab-semilla").addEventListener("input", function () { L.semilla = +this.value; document.getElementById("lab-semilla-valor").textContent = L.semilla; nubeCambia(); });
+    document.getElementById("lab-dado").addEventListener("click", function () {
+        L.semilla = L.semilla % 50 + 1; document.getElementById("lab-semilla").value = L.semilla; document.getElementById("lab-semilla-valor").textContent = L.semilla; nubeCambia();
+    });
+    document.getElementById("lab-vaciar").addEventListener("click", function () { L.mano = []; escribirMano(); nubeCambia(); });
+    document.getElementById("lab-texto").addEventListener("input", function () {
+        var M = [], trozo, patron = /[\[(]\s*([^\[\](),\s]+)\s*,\s*([^\[\](),\s]+)\s*[\])]/g;
+        while ((trozo = patron.exec(this.value))) if (NUMERO.test(trozo[1]) && NUMERO.test(trozo[2])) M.push([trozo[1], trozo[2]]);
+        L.mano = M.slice(0, 200); nubeCambia();
+    });
+    // Dibujar a mano: clic para poner, arrastrar para mover, doble clic para quitar
+    function sitio(ev, svg) {
+        var m = svg.createSVGPoint(); m.x = ev.clientX; m.y = ev.clientY; m = m.matrixTransform(svg.getScreenCTM().inverse());
+        var p = L.e.de(m.x, m.y);
+        return [String(Math.max(-22, Math.min(22, Math.round(p[0])))), String(Math.max(-14, Math.min(14, Math.round(p[1]))))];
+    }
+    var svgMano = lienzos[0].querySelector("svg");
+    svgMano.addEventListener("pointerdown", function (ev) {
+        if (L.tipo !== "mano") return;
+        var k = ev.target.getAttribute && ev.target.getAttribute("data-k");
+        if (!L.sucio) { nubeCambia(); return; }
+        if (k !== null && k !== undefined && L.mano[+k]) L.arrastre = +k;
+        else if (L.mano.length < 200) { L.mano.push(sitio(ev, svgMano)); L.arrastre = L.mano.length - 1; }
+        try { svgMano.setPointerCapture(ev.pointerId); } catch (x) {}
+        escribirMano(); nubeCambia(); ev.preventDefault();
+    });
+    svgMano.addEventListener("pointermove", function (ev) {
+        if (L.arrastre === null || L.tipo !== "mano") return;
+        var p = sitio(ev, svgMano), q = L.mano[L.arrastre];
+        if (q && (p[0] !== q[0] || p[1] !== q[1])) { L.mano[L.arrastre] = p; escribirMano(); pintarLab(); }
+    });
+    function soltarMano() { L.arrastre = null; }
+    svgMano.addEventListener("pointerup", soltarMano); svgMano.addEventListener("pointercancel", soltarMano);
+    svgMano.addEventListener("dblclick", function (ev) {
+        if (L.tipo !== "mano") return;
+        var p = sitio(ev, svgMano);
+        L.mano = L.mano.filter(function (q) { return Math.abs(valor(q[0]) - valor(p[0])) > .5 || Math.abs(valor(q[1]) - valor(p[1])) > .5; });
+        escribirMano(); nubeCambia();
+    });
+
+    // Reproductor
+    todos("#lab-alg button").forEach(function (b) {
+        b.addEventListener("click", function () {
+            L.alg = b.getAttribute("data-alg"); parar(); L.i = 0;
+            todos("#lab-alg button").forEach(function (o) { o.setAttribute("aria-pressed", o === b ? "true" : "false"); });
+            pintarLab();
+        });
+    });
+    todos("#lab-rep [data-ir-paso]").forEach(function (b) {
+        b.addEventListener("click", function () {
+            var a = b.getAttribute("data-ir-paso");
+            if (a === "marcha") { marcha(); return; }
+            parar(); irPaso(a === "inicio" ? 0 : a === "fin" ? totalPasos() - 1 : L.i + (a === "atras" ? -1 : 1));
+        });
+    });
+    document.getElementById("lab-barra").addEventListener("input", function () { parar(); irPaso(+this.value); });
+    todos("#lab-vel button").forEach(function (b) {
+        b.addEventListener("click", function () {
+            L.vel = +b.getAttribute("data-vel");
+            todos("#lab-vel button").forEach(function (o) { o.setAttribute("aria-pressed", o === b ? "true" : "false"); });
+            if (L.reloj) { parar(); marcha(); }
+        });
+    });
+    LAB.addEventListener("keydown", function (ev) {
+        if (ev.target.tagName === "INPUT" || ev.target.tagName === "BUTTON") return;
+        if (ev.key === "ArrowRight") { parar(); irPaso(L.i + 1); ev.preventDefault(); }
+        else if (ev.key === "ArrowLeft") { parar(); irPaso(L.i - 1); ev.preventDefault(); }
+        else if (ev.key === " ") { marcha(); ev.preventDefault(); }
+    });
+
+    // Comunicación con SageMathCell: antes de cada cálculo se escribe la nube en el código de la celda
+    // y, cuando Sage responde, se leen los pasos de su salida
+    var CODIGO = window.CODIGO_SAGE || "";
+    function salidaSage() { var s = caja.querySelector(".sagecell_sessionOutput"); return s ? s.textContent : ""; }
+    function recibir() {
+        if (!L.espera) return;
+        var t = salidaSage(), m = /<<<CIERRE([\s\S]*)CIERRE>>>/.exec(t);
+        if (m) {
+            var D; try { D = JSON.parse(m[1]); } catch (x) { return; }
+            clearTimeout(L.espera); L.espera = null; caja.classList.remove("ocupada");
+            L.datos = D; L.sucio = false; L.lanzada = true; L.i = 0;
+            estado("Calculado con " + D.sage.replace(/,.*$/, "") + ". Usa el reproductor para ver los pasos.", "Computed with " + D.sage.replace(/,.*$/, "") + ". Use the player to see the steps.", "bien");
+            pintarLab(); if (!quieto) marcha();
+        } else if (/Traceback|Error/.test(t) && !/<<<CIERRE/.test(t)) {
+            clearTimeout(L.espera); L.espera = null; caja.classList.remove("ocupada");
+            estado("SageMath ha devuelto un error. Revisa los puntos escritos a mano y vuelve a intentarlo.", "SageMath returned an error. Check the points typed by hand and try again.", "mal");
+        }
+    }
+    if (window.MutationObserver) new MutationObserver(recibir).observe(caja, {childList: true, subtree: true, characterData: true});
+    caja.addEventListener("click", function (ev) {
+        var boton = ev.target.closest ? ev.target.closest(".sagecell_evalButton") : null;
+        if (!boton) return;
+        var P = nubeElegida(), area = caja.querySelector("textarea");
+        if (!P.length || !area || !CODIGO) {
+            ev.stopPropagation(); ev.preventDefault();
+            estado(P.length ? "No se ha podido preparar la celda de SageMath. Recarga la página." : "La nube está vacía: pon al menos un punto.", P.length ? "The SageMath cell could not be prepared. Reload the page." : "The cloud is empty: place at least one point.", "mal");
+            return;
+        }
+        area.value = CODIGO.replace(/^PUNTOS = .*$/m, "PUNTOS = [" + P.map(function (p) { return "[" + p[0] + ", " + p[1] + "]"; }).join(", ") + "]");
+        parar(); caja.classList.add("ocupada");
+        estado("SageMath está calculando. La primera vez puede tardar unos segundos.", "SageMath is computing. The first time may take a few seconds.");
+        clearTimeout(L.espera);
+        L.espera = setTimeout(function () { L.espera = null; caja.classList.remove("ocupada"); estado("SageMathCell no ha respondido. Comprueba la conexión y vuelve a intentarlo.", "SageMathCell did not answer. Check the connection and try again.", "mal"); }, 60000);
+    }, true);
+
+    // =================================================================
+    // Zonas de la página: se muestra una cada vez
+    // =================================================================
+    var subDe = {};
+    function ir(id, sub, sinHistoria) {
+        var vista = document.getElementById(id);
+        if (!vista || !vista.classList.contains("vista")) { vista = document.getElementById("inicio"); id = "inicio"; sub = null; }
+        var cambia = !vista.classList.contains("activa");
+        todos(".vista").forEach(function (v) { v.classList.toggle("activa", v === vista); });
+        todos(".zonas a").forEach(function (a) { if (a.getAttribute("href") === "#" + id) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+        moverPildora();
+        var subs = todos(".sub", vista);
+        if (subs.length) {
+            sub = sub || subDe[id] || subs[0].getAttribute("data-sub");
+            if (!subs.some(function (s) { return s.getAttribute("data-sub") === sub; })) sub = subs[0].getAttribute("data-sub");
+            subDe[id] = sub;
+            subs.forEach(function (s) { s.classList.toggle("activa", s.getAttribute("data-sub") === sub); });
+            todos(".conmutador button[data-sub]", vista).forEach(function (b) { b.setAttribute("aria-selected", b.getAttribute("data-sub") === sub ? "true" : "false"); });
+        } else sub = null;
+        if (cambia) { window.scrollTo(0, 0); setTimeout(function () { window.scrollTo(0, 0); }, 0); }
+        if (!sinHistoria) { try { history.replaceState(null, "", "#" + id + (sub ? "/" + sub : "")); } catch (e) {} }
+        heroVisible(id === "inicio"); if (id === "inicio") contar();
+        escenaVisible(id === "introduccion");
+        figuras.forEach(pararFigura); pintarFiguras();
+        if (id === "discusion" && sub === "tiempos") animarBarras();
+        demoVisible(id === "discusion" && sub === "aplicaciones");
+        if (id !== "applet") parar(); else pintarLab();
+    }
+    function irSegunDireccion() { var p = location.hash.replace(/^#\/?/, "").split("/"); ir(p[0] || "inicio", p[1], true); }
+    todos('a[href^="#"]').forEach(function (a) {
+        a.addEventListener("click", function (e) {
+            var p = a.getAttribute("href").slice(1).split("/"), v = document.getElementById(p[0]);
+            if (v && v.classList.contains("vista")) { e.preventDefault(); ir(p[0], p[1]); }
+        });
+    });
+    todos(".vista").forEach(function (vista) {
+        todos(".conmutador button[data-sub]", vista).forEach(function (b) { b.addEventListener("click", function () { ir(vista.id, b.getAttribute("data-sub")); }); });
+    });
+    window.addEventListener("hashchange", irSegunDireccion);
+    window.addEventListener("resize", moverPildora);
+
+    // =================================================================
+    // Idioma y tema
+    // =================================================================
+    function ponerIdioma(idioma) {
+        raiz.setAttribute("data-idioma", idioma); raiz.lang = idioma;
+        guardar("cc-idioma", idioma);
+        todos(".idiomas button").forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-idioma") === idioma ? "true" : "false"); });
+        document.title = idioma === "es" ? "Cierre convexo: incremental y divide y vencerás" : "Convex hull: incremental and divide and conquer";
+        rotular(); rotularHero(); pintarFiguras(); pintarDemo(performance.now()); pintarCifras(1); moverPildora(); pintarLab();
+    }
+    todos(".idiomas button").forEach(function (b) { b.addEventListener("click", function () { ponerIdioma(b.getAttribute("data-idioma")); }); });
+    document.getElementById("boton-tema").addEventListener("click", function () {
+        var tema = raiz.getAttribute("data-tema") === "oscuro" ? "claro" : "oscuro";
+        raiz.setAttribute("data-tema", tema); guardar("cc-tema", tema);
+        leerColores(); coloresHero();
+    });
+
+    leerColores();
+    nuevaNube();
+    try { iniciarHero(); } catch (e) { H.ok = false; }
+    elegirDemo(0);
+    setTimeout(pintarLab, 1500);   // cuando SageMathCell ya ha creado su botón
+    ponerIdioma(es() ? "es" : "en");
+    irSegunDireccion();
+    try { history.scrollRestoration = "manual"; } catch (e) {}
+    window.addEventListener("load", function () { setTimeout(function () { window.scrollTo(0, 0); }, 60); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(moverPildora);
+})();
+</script>
+
+
+</body>
+</html>
