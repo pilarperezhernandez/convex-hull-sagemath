@@ -8,8 +8,7 @@ Interactive web page that computes the convex hull of a point cloud in the plane
 
 Final project for **Computational Geometry** (3rd year of the Degree in Mathematical Engineering and Artificial Intelligence, iMAT, Universidad Pontificia Comillas ICAI, 2026-2027).
 
-Authors: **Sofía Sánchez Guillán**, **Jimena Zubizarreta Gómez** and **Pilar Pérez Hernández**.
-
+Authors: **Sofía Sánchez Guillán** (incremental algorithm), **Jimena Zubizarreta Gómez** (divide and conquer algorithm) and **Pilar Pérez Hernández** (interactive web).
 ## Features
 
 - Choose a point cloud: random, on a circle, on a grid, or drawn by hand.
