@@ -8,7 +8,7 @@ Web interactiva que calcula el cierre convexo de una nube de puntos del plano co
 
 Proyecto final de **Geometría Computacional** (3.º del Grado en Ingeniería Matemática e Inteligencia Artificial, iMAT, Universidad Pontificia Comillas ICAI, curso 2026-2027).
 
-Autoras: **Sofía Sánchez Guillán**, **Jimena Zubizarreta Gómez** y **Pilar Pérez Hernández**.
+Autoras: **Sofía Sánchez Guillán** (algoritmo incremental), **Jimena Zubizarreta Gómez** (algoritmo de divide y vencerás) y **Pilar Pérez Hernández** (web interactiva).
 
 ## Qué hace
 
