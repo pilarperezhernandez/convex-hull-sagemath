@@ -78,7 +78,7 @@ comprobar(cierreDyV)
 
 - **Sofía Sánchez Guillán** ([@ssanchezguillan](https://github.com/ssanchezguillan)): algoritmo incremental
 - **Jimena Zubizarreta Gómez** ([@jimenazubii](https://github.com/jimenazubii)): algoritmo de divide y vencerás
-- **Pilar Pérez Hernández** ([@pilarperezhernandez](https://github.com/pilarperezhernandez)): web interactiva
+- **Pilar Pérez Hernández** ([@pilarperezhernandez](https://github.com/pilarperezhernandez)): web interactiva y applet de SageMath
 
 ## Referencias
 

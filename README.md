@@ -80,7 +80,7 @@ The code comments are in Spanish.
 
 - **Sofía Sánchez Guillán** ([@ssanchezguillan](https://github.com/ssanchezguillan)): incremental algorithm
 - **Jimena Zubizarreta Gómez** ([@jimenazubii](https://github.com/jimenazubii)): divide and conquer algorithm
-- **Pilar Pérez Hernández** ([@pilarperezhernandez](https://github.com/pilarperezhernandez)): interactive web
+- **Pilar Pérez Hernández** ([@pilarperezhernandez](https://github.com/pilarperezhernandez)): interactive web page and SageMath applet
 
 ## References
 
